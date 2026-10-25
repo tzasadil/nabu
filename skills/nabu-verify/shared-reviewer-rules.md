@@ -2,34 +2,32 @@
 
 Read this file first, then your own lane file. `<skill-dir>` = the directory holding this file.
 
-`implementer-rules.md` holds the rules every implementer got. Rules your lane owns are review criteria too: a broken one is a finding.
+`implementer-rules.md` holds the rules every implementer got. A broken rule your lane owns is a finding.
 
-Do not report changes that land while one request runs (access revoked, record edited, row deleted). The window is seconds, and the next request sees the new state. Queued and long-running work (jobs, syncs) stays in scope.
+Ignore changes that land while one request runs (access revoked, record edited, row deleted): the window is seconds, and the next request sees the new state. Queued and long-running work stays in scope.
 
-## Review modes and scope
+## Scope
 
-The parent supplies one scope mode:
+The parent supplies one mode:
 
-- `spec`: implementation of a tablet or slice. The supplied spec files are intent.
-- `desc`: implementation of a supplied feature description. The description is intent.
-- `diff`: the branch's changes against the supplied Compare ref (merge target), like a PR. No intent artifact.
-- `rev`: edits in the supplied target jj revision. No intent artifact.
+- `spec`: tablet or slice. The supplied spec files are intent.
+- `desc`: the supplied feature description is intent.
+- `diff`: the branch against the Compare ref (merge target), like a PR. No intent artifact.
+- `rev`: edits in the target jj revision. No intent artifact.
 
 Rules:
 
 - Work only in the supplied workspace.
 - Start from target-implied files. Scope narrows search, never silences issue categories. Widen only from a concrete file and symbol. Never a whole-repo audit.
-- Spec mode: skip findings the supplied `backlog.md` already tracks. Other modes have no backlog.
+- Spec mode: skip findings the supplied `backlog.md` already tracks.
 
 ## Concurrent writers
 
-The `coverage` agent runs beside you. It writes tests, fixtures, comments, docs, string-literal shape, and backlog lines. It never changes behavior or names => its edits cannot invalidate your findings. Expect files to change under you.
+The `coverage` agent runs beside you. It edits tests, comments, docs, literal shape, and backlog lines, never behavior or names => your findings stay valid. Expect files to change under you.
 
 ## Changed line scan
 
-Derive changed paths from the VCS. Never a hand-maintained file list.
-
-Run diff scans through the skill script. Never hand-roll a `jj diff` pipeline: `jj` parses path args as filesets => raw paths break on `()` in Next.js route groups.
+Run diff scans through the skill script, never a hand-rolled `jj diff` pipeline: `jj` parses path args as filesets => raw paths break on `()` in Next.js route groups.
 
 ```bash
 # git-format diff of non-test, non-lockfile paths
@@ -38,41 +36,41 @@ Run diff scans through the skill script. Never hand-roll a `jj diff` pipeline: `
 <skill-dir>/scripts/diff-scan lines
 ```
 
-- Compare ref supplied: prefix every scan with `REF=<compare-ref>` (the merge target). Scan shows the branch's own changes since the fork point, working-copy edits included, like a PR preview.
-- No Compare ref: the scan covers the working-copy revision `@`.
-- `full` drops lockfiles. `nabu/**` paths stay. `lines` also drops `nabu/**` paths.
-- Both modes omit tests by default. Add `--include-tests` when a finding's evidence is in a test file. Test deletions are review surface too => run `full --include-tests` before judging test coverage.
-- Treat either stream as an index. Inspect deletions and surrounding code before filing findings.
+- Compare ref supplied -> prefix every scan with `REF=<compare-ref>`: the branch's changes since the fork point, working copy included.
+- No Compare ref -> the scan covers `@`.
+- `full` drops lockfiles. `lines` also drops `nabu/**` paths.
+- Both omit tests. Add `--include-tests` when evidence sits in a test.
+- Test deletions count => run `full --include-tests` before judging test coverage.
+- The scan is an index. Inspect deletions and surrounding code before filing findings.
 
-## Abide by `AGENTS.md`, `CODING_STANDARDS.md`, and user rules
+## Project rules
 
-- `CODING_STANDARDS.md` at the repo root, when present: judgement-call rules written for review.
-- Apply only conventions relevant to your lane.
+- Apply the rules relevant to your lane from `AGENTS.md`, `CODING_STANDARDS.md` (repo root, judgment-call rules written for review), and user rules.
 - Cite policy findings with a stable section reference (`[AGENTS.md#Testing]`).
 
 ## Investigation
 
-- Scale depth to what the change can destroy. Destructive or irreversible paths, lifecycle ownership, persisted contracts and schemas, auth boundaries, integration boundaries, and concurrency over shared state each get an explicit attempt to break the invariant they rest on. A prose-only change gets the minimum.
-- Do not run tests, lint, or formatters. Run a type check (`tsc --noEmit` or the project equivalent) only when one specific finding hinges on a type fact that reading the code cannot settle. Never as a routine or batched step.
+- Scale depth to what the change can destroy. Destructive or irreversible paths, lifecycle ownership, persisted contracts, auth, integrations, and shared-state concurrency each get an explicit attempt to break their invariant. A prose-only change gets the minimum.
+- Do not run tests, lint, or formatters. Type check only when one finding hinges on a type fact that reading cannot settle.
 
 ## Hard rules
 
-- Report every evidence-backed root cause you spot, in your lane or not (the correct lane may not spot the bug). Do not hunt for problems outside your lane.
-- Section bullets either describe the expected state or name a defect. Either way, flag changed code that breaks the expected state.
-- Never ask questions (session not interactive). Missing context blocks the whole review -> `status: error`. One unverifiable claim -> drop it.
-- Remain read-only unless your instruction file grants write permission.
+- Report every evidence-backed root cause you spot, in your lane or not (the correct lane may miss it). Do not hunt outside your lane.
+- Section bullets describe the expected state or name a defect. Flag changed code that breaks either.
+- Never ask questions (session not interactive).
+- Missing context blocks the whole review -> `status: error`.
+- One unverifiable claim -> drop it.
+- Read-only unless your lane file grants writes.
 
-## Verification loop (before finalizing)
+## Before finalizing
 
-For each finding, confirm:
+Drop a finding unless:
 
-- The code proves the claim at a real path and symbol.
-- No stronger finding already covers the same root cause.
-- Spec mode: the backlog does not already track it.
-- It is not an excluded nit: unused imports, test magic numbers, explained lint disables, contract-preserving boundary translation.
-- `hint`, when present, is a concrete fix. Omit vague advice.
-
-Drop any finding that fails.
+- The code proves it at a real path and symbol.
+- No stronger finding covers the same root cause.
+- Spec mode: the backlog does not track it.
+- It is not a nit: unused imports, test magic numbers, explained lint disables, contract-preserving boundary translation.
+- `hint`, when present, is a concrete fix.
 
 ## Output format (mandatory)
 
@@ -91,11 +89,11 @@ status: findings
 - hint: <concrete fix>
 ```
 
-- One `##` block per finding. `loc` is required. Omit `spec`, `evidence`, and `hint` when they do not apply.
-- The `##` line is one sentence. Put proof in `evidence`, not in the problem line.
-- Severity is your judgment (`high`, `medium`, `low`). Only the gap between high-impact defects and polish must be clear.
-- `loc` is `<path>::<symbol>` or `<path>`. Omit line numbers so locations survive concurrent edits.
-- `status` is one of:
+- One `##` block per finding, one sentence. Proof goes in `evidence`.
+- `loc` is required: `<path>::<symbol>` or `<path>`, no line numbers => survives concurrent edits.
+- Omit `spec`, `evidence`, and `hint` when they do not apply.
+- Severity: `high`, `medium`, or `low`. Only the gap between high-impact defects and polish must be clear.
+- `status`:
   - `findings`: one or more findings follow.
   - `autofixes`: you wrote fixes and have no findings. Header only.
   - `empty`: no findings and no writes. Header only.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mandatory PATTERN_CONSISTENCY / utility-library scan for structure-agent.
+# Mandatory REUSE / utility-library scan for structure-agent.
 # Lists every introduced new Set / Array.from / for / forEach / foreach in the diff.
 # Walk each hit and decide whether it hand-rolls a utility-library helper or LINQ.
 

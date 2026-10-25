@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""List hand-rolled collection loops on added lines (structure-agent PATTERN_CONSISTENCY).
+"""List hand-rolled collection loops on added lines (structure-agent REUSE).
 
 Reads compact added-line stream from stdin (see list_added_lines):
   path

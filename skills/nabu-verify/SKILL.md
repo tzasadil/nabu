@@ -22,7 +22,7 @@ Run `nabu` and write artifacts from the repo root: its paths are root-relative.
 - Spec mode: the spec files are the `read:` paths of `nabu instructions build <target>` plus the target's `backlog.md`. Stacked tablet target -> the first slice not `ready to archive` (`nabu status <tablet>`), ask when unclear.
 - Read the target repository's `AGENTS.md` and `CODING_STANDARDS.md` (when present) for triage evidence.
 - Resolve this skill's directory and every reviewer instruction path to absolute paths.
-- Leave reviewer files unread. Only their subagents need those instructions.
+- Leave reviewer files unread: only their subagents need them.
 - Pass the active workspace and VCS so reviewers inspect the same state.
 - Run `codegraph index` in the workspace.
 
@@ -40,9 +40,9 @@ Lanes grouped by the files they need => no duplicate traversal. Same root cause 
 
 - jj only: pin the pre-review state: `jj log -r @ -T 'commit_id.short()' --no-graph`. Remember the returned commit id.
 - Read the supplied intent. Select one mode before spawning reviewers.
-- Spawn all reviewers in parallel exactly once. Skip `ui` when the diff touches no frontend code, and say so in the report.
-- Send every lane in one message, each with `run_in_background: false`. You are blocked until all lanes return.
-- Spawn every lane as the `nabu-reviewer` agent. Profile unavailable -> `general` for coverage, `explore` for the read-only lanes.
+- Spawn every lane exactly once, in one message, each with `run_in_background: false`.
+- Skip `ui` when the diff touches no frontend code, and say so in the report.
+- Agent: `nabu-reviewer`. Profile unavailable -> `general` for coverage, `explore` for the read-only lanes.
 - Reviewer lanes:
   - `coverage.md`: write access for tests, comments, docs, literal shape, and backlog hygiene. Renames come back as findings.
   - `correctness.md`, `structure.md`, `boundary.md`, `ui.md`: read-only = no file writes. Read-only shell queries expected.
@@ -135,20 +135,18 @@ Then:
 
 ## Handoff
 
-Stack slice `<tablet>/<N>` with later slices remaining, and no blocking `ASK` items:
+Stack slice `<tablet>/<N>` with later slices remaining:
 
-- Continue without asking the user to confirm. Output the report first.
-- jj: `jj edit` the next slice's pre-created revision. Stop and ask when no unique revision matches.
+- Blocking `ASK` open -> stop. Offer the next slice after the user answers.
+- Else backlog non-blocking `ASK` items and continue without asking. Output the report first.
+- jj: `jj edit` the next slice's pre-created revision. No unique match -> stop and ask.
 - End this skill, then continue to `/nabu-inscribe <tablet>/<N+1>`.
-- A blocking `ASK` item open -> stop. Offer the next slice after the user answers.
-- Only non-blocking / low priority `ASK` items -> backlog them and continue.
 
 Otherwise offer all that apply:
 
-- Top three backlog items, with one recommendation as the most important
-- `/nabu-archive` if the tablet is standalone or the stack is fully implemented
-- `/nabu-inscribe <tablet>/<N+1>` if later slices remain in the stack
-- other options, if any.
+- Top three backlog items, one marked most important.
+- `/nabu-archive` when the tablet is standalone or the stack is done.
+- Other options, if any.
 
 ## Rules
 
