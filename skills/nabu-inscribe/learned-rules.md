@@ -10,7 +10,7 @@ Target states that reviewers or the user had to enforce after the fact. Authors 
 
 Drop or simplify: machinery, layers, scope, unverified premises.
 
-- Scope only what described flows reach. Limit, retry, recovery, or error case beyond the failure outcomes the Artifacts rules require -> needs an observed need, else backlog. One concern, one bound. (L1)
+- Scope only what described flows reach. Limit, retry, recovery, or error case beyond the failure outcomes the Artifacts rules require -> needs an observed need, else `## Out of scope`. One concern, one bound. (L1)
 - A new component or layer needs a second consumer. With one, fold it into that consumer. (L2)
 - A premise about existing behavior is checked in the source and cited by path before a decision rests on it. (L3)
 - Logic, limits, and shapes that already have an owner in the repo are reused or extended, never copied. Search for the owner before adding one. (L10)
@@ -36,7 +36,7 @@ Add what is missing: tests, failure outcomes, recorded decisions.
 - A final blueprint holds no undecided choice. Ask the user, then record the answer in User Decisions. Agent Decisions holds only choices the agent made alone. A premise still marked `UNCERTAIN` goes in Gotchas with the contract or check that settles it. (L16)
 - A new concern gets its own states, names, and copy. Reusing a state or term built for another concern inherits that concern's effects and meaning. (L20)
 - Every deliberate skip, swallow, or fail-open path leaves an operator signal (log or audit). One that changes what the user sees also shows them a notice. (L21)
-- Every state a flow enters on the way (running, syncing, pending, a held slot) names how it ends on failure, timeout, or crash. A permanent failure never loops on retry. The recovery mechanism may wait in backlog. (L22)
+- Every state a flow enters on the way (running, syncing, pending, a held slot) names how it ends on failure, timeout, or crash. A permanent failure never loops on retry. The recovery mechanism may wait in `## Out of scope`. (L22)
 - A disable, revoke, delete, or narrowing edit states what queued or long-running work (jobs, syncs) does when it finishes. Stale work never overwrites it. Ordinary concurrent edits stay last-write-wins. (L24)
 
 

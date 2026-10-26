@@ -17,7 +17,7 @@ Tick a contract only when a test or check you ran proves it, and append the proo
 
 Run `## Completion gates` last, in order, only after every contract is ticked.
 
-After build, the blueprint changes only where implementation changed a decision or contract. A changed ticked contract goes back to `- [ ]` and needs fresh proof. Build records (what ran, how the code is structured) never go into the blueprint: the code and the run already show them. Follow-up work goes into `backlog.md`, which is never tracked.
+After build, the blueprint changes only where implementation changed a decision or contract. A changed ticked contract goes back to `- [ ]` and needs fresh proof. Build records (what ran, how the code is structured) never go into the blueprint: the code and the run already show them. Follow-up work goes into `## Out of scope`, which holds no checkboxes. `## Out of scope` items are never built here.
 
 Pause if you hit blockers or need clarification. Ask the user.
 </instruction>

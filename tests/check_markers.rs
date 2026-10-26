@@ -18,7 +18,7 @@ struct Bundle {
 }
 
 impl Bundle {
-    fn new(blueprint: Option<&str>, backlog: Option<&str>) -> Self {
+    fn new(blueprint: Option<&str>) -> Self {
         let tmp = tempfile::tempdir().unwrap();
         let repo = tmp.path().canonicalize().unwrap().join("repo");
         let folder = repo.join("nabu/tablets/demo");
@@ -27,9 +27,6 @@ impl Bundle {
         fs::write(repo.join("src/lib.rs"), "// why\nfn parse() {}\n").unwrap();
         if let Some(blueprint) = blueprint {
             fs::write(folder.join("blueprint.md"), blueprint).unwrap();
-        }
-        if let Some(backlog) = backlog {
-            fs::write(folder.join("backlog.md"), backlog).unwrap();
         }
         Self { _tmp: tmp, folder }
     }
@@ -48,30 +45,31 @@ impl Bundle {
     }
 }
 
-fn blueprint(decision: &str) -> String {
+fn blueprint(decision: &str, out_of_scope: &str) -> String {
     format!(
-        "# Blueprint demo\n\n## Agent Decisions\n<!-- example - not an entry -->\n{decision}\n\n## Contracts\n- [x] Unchecked here\n\n## Gotchas\n- Trap. (no code site: process only)\n"
+        "# Blueprint demo\n\n## Agent Decisions\n<!-- example - not an entry -->\n{decision}\n\n## Contracts\n- [x] Unchecked here\n\n## Out of scope\n{out_of_scope}\n\n## Gotchas\n- Trap. (no code site: process only)\n"
     )
 }
 
+const BOUNDARY: &str = "- Server-side changes. (no code site: boundary)";
+
 #[test]
 fn every_entry_with_a_resolving_marker_exits_zero() {
-    let backlog =
-        "<!--- template comment -->\n\n### Later\n\n- **What:** x (code: src/lib.rs::fn parse)\n";
     let decision = "- Parse once.\n  Reason on a second line. (code: `src/lib.rs`::`fn parse`)";
-    let (code, out) = Bundle::new(Some(&blueprint(decision)), Some(backlog)).check();
-    assert_eq!((code, out.as_str()), (0, "3 entries, 0 error(s)\n"));
+    let out_of_scope = format!("{BOUNDARY}\n- Later work. (code: src/lib.rs::fn parse)");
+    let (code, out) = Bundle::new(Some(&blueprint(decision, &out_of_scope))).check();
+    assert_eq!((code, out.as_str()), (0, "4 entries, 0 error(s)\n"));
 }
 
 #[test]
 fn folder_without_blueprint_exits_two() {
-    let (code, _) = Bundle::new(None, None).check();
+    let (code, _) = Bundle::new(None).check();
     assert_eq!(code, 2);
 }
 
 #[test]
 fn entry_without_marker_exits_one() {
-    let (code, out) = Bundle::new(Some(&blueprint("- Parse once.")), None).check();
+    let (code, out) = Bundle::new(Some(&blueprint("- Parse once.", BOUNDARY))).check();
     assert_eq!(code, 1);
     assert!(out.contains("blueprint.md:5: no `(code:"), "{out}");
 }
@@ -79,7 +77,7 @@ fn entry_without_marker_exits_one() {
 #[test]
 fn marker_to_a_missing_file_or_symbol_exits_one() {
     let decision = "- A. (code: src/gone.rs::x)\n- B. (code: src/lib.rs::fn render)";
-    let (code, out) = Bundle::new(Some(&blueprint(decision)), None).check();
+    let (code, out) = Bundle::new(Some(&blueprint(decision, BOUNDARY))).check();
     assert_eq!(code, 1);
     assert!(
         out.contains("marker path does not exist: `src/gone.rs`"),
@@ -92,10 +90,9 @@ fn marker_to_a_missing_file_or_symbol_exits_one() {
 }
 
 #[test]
-fn backlog_entry_without_marker_exits_one() {
-    let backlog = "### Later\n\n- **What:** x\n";
+fn out_of_scope_item_without_marker_exits_one() {
     let decision = "- Parse once. (no code site: product rule)";
-    let (code, out) = Bundle::new(Some(&blueprint(decision)), Some(backlog)).check();
+    let (code, out) = Bundle::new(Some(&blueprint(decision, "- Later work."))).check();
     assert_eq!(code, 1);
-    assert!(out.contains("backlog.md:1: no `(code:"), "{out}");
+    assert!(out.contains("blueprint.md:11: no `(code:"), "{out}");
 }

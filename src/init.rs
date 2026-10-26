@@ -189,8 +189,10 @@ fn write_file(path: &Path, bytes: &[u8]) -> Result<()> {
 }
 
 /// Only a missing `.claude/skills` becomes a link. A real folder may hold skills nabu must not
-/// touch, so it stays (merging is in the backlog). The notice appears only when the existing entry
-/// does not already lead to the installed skills.
+/// touch, so it stays. The notice appears only when the existing entry does not already lead to
+/// the installed skills.
+// TODO: merge into a real `.claude/skills` folder instead of leaving it. Upgrade path: link each
+// nabu skill folder inside it. Revisit trigger: a user with an existing skills folder asks for it.
 fn link_skills(plan: &Plan) -> Result<Option<String>> {
     let link = &plan.claude_skills;
     match fs::symlink_metadata(link) {

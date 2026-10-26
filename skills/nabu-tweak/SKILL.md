@@ -12,7 +12,7 @@ description: Use when the user changes requirements for a tablet whose implement
 - A non-zero `nabu` exit stops this skill. Show the user its `error:` and `fix:` lines. Never continue on empty output.
 - Run `nabu` and write artifacts from the repo root: its paths are root-relative. Prefix the root to pass reviewers absolute paths.
 - Behavior conflicts: user request, then `blueprint.md` contracts
-- `backlog.md` is non-normative deferred work
+- `## Out of scope` is non-normative deferred work
 
 ## Workflow
 

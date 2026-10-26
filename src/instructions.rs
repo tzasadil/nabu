@@ -132,8 +132,7 @@ fn requires_line(ids: &[String], report: &FolderReport) -> String {
 }
 
 /// The done artifacts in the transitive `requires` closure of `ids`, in schema order, plus the
-/// stack file for a slice. The backlog stays out unless the schema requires it =>
-/// deferred work never widens scope.
+/// stack file for a slice. An artifact outside the closure stays out, so it never widens scope.
 fn read_paths(schema: &Schema, report: &FolderReport, ids: &[String], folder: &Folder) -> String {
     let mut wanted: HashSet<&str> = HashSet::new();
     let mut todo: Vec<&str> = ids.iter().map(String::as_str).collect();

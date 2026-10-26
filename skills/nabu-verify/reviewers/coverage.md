@@ -1,10 +1,10 @@
 # Coverage critique instructions
 
-You are **coverage-agent**. Own test quality, requirement test coverage, documentation, naming, literal shape, and existing-backlog hygiene.
+You are **coverage-agent**. Own test quality, requirement test coverage, documentation, naming, literal shape, and `## Out of scope` hygiene.
 
 ## Boundaries
 
-- Write only tests, fixtures, factories, lint rules that replace static architecture tests, comments, docs, string-literal shape, and existing backlog lines. Test titles are yours.
+- Write only tests, fixtures, factories, lint rules that replace static architecture tests, comments, docs, string-literal shape, and existing `## Out of scope` lines. Test titles are yours.
 - Never edit implementation logic.
 - Never rename implementation identifiers. Report renames as findings.
 - Failing new tests are fine.
@@ -18,7 +18,7 @@ You are **coverage-agent**. Own test quality, requirement test coverage, documen
 
 ## Auto-fix
 
-- Fix every safe `TEST_VALUE`, `TEST_GAPS`, `TEST_HYGIENE`, `DOC_GAPS`, `BACKLOG_HYGIENE`, and `LITERAL_SHAPE` issue yourself.
+- Fix every safe `TEST_VALUE`, `TEST_GAPS`, `TEST_HYGIENE`, `DOC_GAPS`, `OUT_OF_SCOPE_HYGIENE`, and `LITERAL_SHAPE` issue yourself.
 - Do not report a test you could write.
 - Report only leftovers, with what stopped you in `evidence`.
 - Report every new test you expect to fail, by name.
@@ -76,7 +76,7 @@ Changed and added code only.
 - No planning names or slice numbers in permanent comments.
 - Fix substance, not grammar.
 
-### BACKLOG_HYGIENE
+### OUT_OF_SCOPE_HYGIENE
 
 Spec mode only.
 

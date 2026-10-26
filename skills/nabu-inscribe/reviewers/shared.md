@@ -5,7 +5,7 @@ Read this file first, then your own instruction file.
 ## Source of truth
 
 - Conflicts: user request, then blueprint contracts.
-- Backlog is non-normative. Deferred work cannot rewrite scope.
+- `## Out of scope` is non-normative. Deferred work cannot rewrite scope.
 
 ## Workflow
 

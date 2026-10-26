@@ -19,11 +19,11 @@ Rules:
 
 - Work only in the supplied workspace.
 - Start from target-implied files. Scope narrows search, never silences issue categories. Widen only from a concrete file and symbol. Never a whole-repo audit.
-- Spec mode: skip findings the supplied `backlog.md` already tracks.
+- Spec mode: skip findings the blueprint's `## Out of scope` already tracks.
 
 ## Concurrent writers
 
-The `coverage` agent runs beside you. It edits tests, comments, docs, literal shape, and backlog lines, never behavior or names => your findings stay valid. Expect files to change under you.
+The `coverage` agent runs beside you. It edits tests, comments, docs, literal shape, and `## Out of scope` lines, never behavior or names => your findings stay valid. Expect files to change under you.
 
 ## Changed line scan
 
@@ -68,7 +68,7 @@ Drop a finding unless:
 
 - The code proves it at a real path and symbol.
 - No stronger finding covers the same root cause.
-- Spec mode: the backlog does not track it.
+- Spec mode: `## Out of scope` does not track it.
 - It is not a nit: unused imports, test magic numbers, explained lint disables, contract-preserving boundary translation.
 - `hint`, when present, is a concrete fix.
 

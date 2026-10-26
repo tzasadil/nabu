@@ -56,4 +56,4 @@ Primary lens. Critique only machinery named by the plan.
 ### Scope and goals
 
 - Work that does not serve the stated root problem, including gold-plating. Name the smaller valuable cut.
-- Unobserved risks in live scope. They belong in backlog.
+- Unobserved risks in live scope. They belong in `## Out of scope`.

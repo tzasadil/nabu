@@ -1,40 +1,15 @@
 ---
 source: tests/cli.rs
-expression: "show(&sandbox.nabu(&[\"instructions\", \"backlog\",\n&format!(\"{STACKED}/snooze\")]))"
+expression: "show(&sandbox.nabu(&[\"instructions\", \"notes\", &format!(\"{STACKED}/snooze\")]))"
 ---
 exit 0
-artifact: backlog
+artifact: notes
 target: todo-reminders/4-snooze
-write: nabu/tablets/todo-reminders/4-snooze/backlog.md
+write: nabu/tablets/todo-reminders/4-snooze/notes.md
 state: blocked
 requires: blueprint (missing)
 read: nabu/tablets/todo-reminders/stack.md
 
-<description>
-Non-normative deferred findings (optional; not part of SHALL contract)
-</description>
-
-<instruction>
-Maintain a **non-normative** backlog for this tablet. Content is **not** part of a normative contract: no SHALL/MUST here.
-
-Use when: sweeps, reviews, or implementation efforts discover gaps that should be recorded but must **not** widen this tablet’s scope.
-
-Structure: short sections or bullets with **What**, **Where** (paths), **Why deferred**, **Possible resolutions** (if any), **When to revisit** (if any).
-
-All deferred items live **here in the local `backlog.md`**.
-</instruction>
-
 <template>
-<!---
-Deferred scope items for this tablet. OOS features, possible risks that may turn out fine, major refactors, etc.
--->
-
-### title
-
-- **What:** Short description of the gap or idea.
-- **Where:** `path/to/file` (entry points only).
-- **Why deferred:** scope / effort / product decision.
-- **Possible resolutions:** different options how to resolve this, along with their pros and cons. Optional.
-- **When to revisit:** Concrete trigger (symptom, metric, product ask). Optional.
-- **Code:** `(code: <path>::<symbol>)` of its `TODO:` comment, or `(no code site: <why>)`. Added after implementation.
+# Notes
 </template>

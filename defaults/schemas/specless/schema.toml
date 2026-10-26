@@ -16,25 +16,11 @@ Keep the `## Completion gates` lines with the template wording. Add a gate only 
 
 Checkboxes go only under `## Contracts` and `## Completion gates`. Every checkbox in this file counts as progress, so a box anywhere else becomes a stray task.
 
+`## Out of scope` is not a contract. One line per item: where this change stops, or work deferred to later. Findings from review or implementation that must not widen scope go here too. After implementation each line carries `(code: <path>::<symbol>)`, pointing at the `TODO:` comment that holds why it was deferred, the upgrade path, and the revisit trigger. A deferred line with no place in code carries `(no code site: <why>)` and its revisit trigger on the line itself. A plain boundary line carries `(no code site: boundary)`.
+
 Any <!-- comment --> in the template file shouldn't be copy-pasted into the file.
 """
 requires = []
-
-[[artifacts]]
-id = "backlog"
-generates = "backlog.md"
-description = "Non-normative deferred findings (optional; not part of SHALL contract)"
-template = "backlog.md"
-instruction = """
-Maintain a **non-normative** backlog for this tablet. Content is **not** part of a normative contract: no SHALL/MUST here.
-
-Use when: sweeps, reviews, or implementation efforts discover gaps that should be recorded but must **not** widen this tablet’s scope.
-
-Structure: short sections or bullets with **What**, **Where** (paths), **Why deferred**, **Possible resolutions** (if any), **When to revisit** (if any).
-
-All deferred items live **here in the local `backlog.md`**.
-"""
-requires = ["blueprint"]
 
 [build]
 requires = ["blueprint"]
@@ -46,7 +32,7 @@ Tick a contract only when a test or check you ran proves it, and append the proo
 
 Run `## Completion gates` last, in order, only after every contract is ticked.
 
-After build, the blueprint changes only where implementation changed a decision or contract. A changed ticked contract goes back to `- [ ]` and needs fresh proof. Build records (what ran, how the code is structured) never go into the blueprint: the code and the run already show them. Follow-up work goes into `backlog.md`, which is never tracked.
+After build, the blueprint changes only where implementation changed a decision or contract. A changed ticked contract goes back to `- [ ]` and needs fresh proof. Build records (what ran, how the code is structured) never go into the blueprint: the code and the run already show them. Follow-up work goes into `## Out of scope`, which holds no checkboxes. `## Out of scope` items are never built here.
 
 Pause if you hit blockers or need clarification. Ask the user.
 """

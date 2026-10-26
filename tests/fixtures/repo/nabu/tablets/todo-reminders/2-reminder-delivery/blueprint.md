@@ -30,13 +30,21 @@
 
 ## Completion gates
 - [x] Use skill `nabu-verify` and follow verbatim. Cannot be skipped or made up.
-- [x] Fill backlog.md with follow up work. Remove already fixed.
+- [x] `## Out of scope` holds the follow-up work. Items already done are removed.
 
 ## Boundaries
 
 - **In scope:** `ReminderDeliveryService`, `PushChannel`, `EmailChannel`, message rendering, retry rule, token cleanup, composite tests with fake providers.
 - **Out of scope:** Scanner and table (`todo-reminders-1`), user API and history (`todo-reminders-3`), UI, digest emails, per-reminder channel choice.
 - **Assumption:** Users already have a `defaultChannel` and registered devices from the existing sharing invites flow.
+
+## Out of scope
+
+- Dedicated push credentials env. Deferred: v1 reuses `PUSH_API_KEY`; add when operators need separate limits.
+- Persist delivery attempts. Deferred: slice 3 owns reminder history; attempt logs are support tooling, not v1 contract.
+- Batch email digest. Deferred: one email per reminder is fine for v1; add if users complain about volume.
+- Per-user delivery cap. Deferred: v1 relies on provider rate limits; add when abuse data warrants.
+- Shared notification channel module. Deferred: slice 2 vertical slice; dedupe in follow-up refactor.
 
 ## Gotchas
 

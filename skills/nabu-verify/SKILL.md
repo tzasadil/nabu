@@ -19,7 +19,7 @@ Run `nabu` and write artifacts from the repo root: its paths are root-relative.
 
 ## Setup
 
-- Spec mode: the spec files are the `read:` paths of `nabu instructions build <target>` plus the target's `backlog.md`. Stacked tablet target -> the first slice not `ready to archive` (`nabu status <tablet>`), ask when unclear.
+- Spec mode: the spec files are the `read:` paths of `nabu instructions build <target>`. Stacked tablet target -> the first slice not `ready to archive` (`nabu status <tablet>`), ask when unclear.
 - Read the target repository's `AGENTS.md` and `CODING_STANDARDS.md` (when present) for triage evidence.
 - Resolve this skill's directory and every reviewer instruction path to absolute paths.
 - Leave reviewer files unread: only their subagents need them.
@@ -30,7 +30,7 @@ Run `nabu` and write artifacts from the repo root: its paths are root-relative.
 
 Lanes grouped by the files they need => no duplicate traversal. Same root cause from several lanes -> owner lane's wording wins.
 
-- **coverage:** requirement test coverage (owned here => no gap between lanes), test quality, docs, comments, names, literal shape, backlog hygiene.
+- **coverage:** requirement test coverage (owned here => no gap between lanes), test quality, docs, comments, names, literal shape, `## Out of scope` hygiene.
 - **correctness:** behavior, state transitions, performance, reliability, translations.
 - **structure:** architecture, dependencies, simplicity, precedent, the full data layer (transactions and caches included). Prompt and type organization only when architecture is the root cause.
 - **boundary:** security, all type clarity (types define contracts), contracts, resilience, observability.
@@ -44,10 +44,10 @@ Lanes grouped by the files they need => no duplicate traversal. Same root cause 
 - Skip `ui` when the diff touches no frontend code, and say so in the report.
 - Agent: `nabu-reviewer`. Profile unavailable -> `general` for coverage, `explore` for the read-only lanes.
 - Reviewer lanes:
-  - `coverage.md`: write access for tests, comments, docs, literal shape, and backlog hygiene. Renames come back as findings.
+  - `coverage.md`: write access for tests, comments, docs, literal shape, and `## Out of scope` hygiene. Renames come back as findings.
   - `correctness.md`, `structure.md`, `boundary.md`, `ui.md`: read-only = no file writes. Read-only shell queries expected.
 - Every reviewer gets `shared-reviewer-rules.md`, `implementer-rules.md`, and only its own instruction file.
-- Omit empty fields. Spec files include `stack.md` and `backlog.md` when present. Prefix each file path with `@`.
+- Omit empty fields. Spec files include `stack.md` when present. Prefix each file path with `@`.
 
 ```text
 Role: you are a review subagent. Critique the implementation in your lane.
@@ -91,8 +91,8 @@ Context:
 3. **For every finding**
    - **REJECT:** Existing behavior is correct. Cite the disproving file and symbol. Not for "out of scope."
    - **FIX:** Complete fix, update affected contracts or docs, add focused tests. Fix needs a product guess -> `ASK`, not a partial fix.
-   - **ASK:** Product intent is required. Ask one answerable question with the `asking-question` skill, record it in backlog, leave code and normative artifacts unchanged. Missing product intent is never `DEFERRED` or `REJECT`.
-   - **DEFERRED:** Valid work belongs later without new input. State why and record it in backlog. Not for laziness, style, or "a test file is a lot of work."
+   - **ASK:** Product intent is required. Ask one answerable question with the `asking-question` skill, record it in `## Out of scope`, leave code and contracts unchanged. Missing product intent is never `DEFERRED` or `REJECT`.
+   - **DEFERRED:** Valid work belongs later without new input. State why and record it in `## Out of scope`. Not for laziness, style, or "a test file is a lot of work."
 4. **Additions and removals**
    - Removes unused complexity: proven -> `FIX`. Guess -> `ASK`.
    - Adds scope (a feature, an option) -> `ASK`.
@@ -100,7 +100,7 @@ Context:
 
 ## Phase 3: Implement fixes
 
-- Multiple non-trivial fixes -> use `/with-implementer`, mode:=`findings`, review:=`full`, target: each `FIX` item with the owner lane's wording, cited file and symbol, and the required fix. Dispositions, backlog, and blueprint edits stay yours.
+- Multiple non-trivial fixes -> use `/with-implementer`, mode:=`findings`, review:=`full`, target: each `FIX` item with the owner lane's wording, cited file and symbol, and the required fix. Dispositions and blueprint edits stay yours.
 - Few small fixes -> fix inline. Spawn overhead would exceed the savings.
 
 ## Phase 4: Sync artifacts
@@ -108,7 +108,7 @@ Context:
 Spec mode. Runs last. The blueprint changes only where a decision or contract changed. A changed or new contract is ticked only with proof from a check this run executed, else it stays `- [ ]`. Build records never go into the blueprint.
 
 - Slice-local decisions and gotchas -> this tablet or slice's `blueprint.md`.
-- Deferred scope -> `backlog.md`.
+- Deferred scope -> `## Out of scope`, one line per item.
 - Stack slice: gotchas a later slice needs -> `stack.md` `## Cross-cutting Concerns`. The next slice reads only `stack.md`, never this blueprint. Re-read the later slices' `Must include` first. A note that contradicts one gets caught a slice late.
   - jj: `stack.md` lives in the stack revision, not the slice. Move the edit there, then confirm it landed. Without `--keep-emptied` an emptied slice revision is abandoned.
 
@@ -117,13 +117,13 @@ Spec mode. Runs last. The blueprint changes only where a decision or contract ch
     jj squash -u --keep-emptied --from @ --to <stack-rev> nabu/tablets/<tablet>/stack.md
     jj diff -r <stack-rev> --summary
     ```
-- Carry every entry into code. The blueprint and backlog are retired after implementation, so the code comment is the long-term home.
-  - Decision -> a why-comment at the code it governs. Gotcha -> a comment at the trap. Backlog entry -> a `TODO:` with upgrade path and revisit trigger at the nearest seam.
-  - Append the marker to the entry: `(code: <path>::<symbol>)`, repo-relative path plus a symbol or text the file holds. No place in code (a process decision, a feature not built) -> `(no code site: <why>)`. Never a comment only to satisfy the gate.
+- Carry every entry into code. The blueprint is retired after implementation, so the code comment is the long-term home. The implementer wrote most comments already: fill only the gaps.
+  - Decision -> a why-comment at the code it governs. Gotcha -> a comment at the trap. Deferred `## Out of scope` item -> a `TODO:` at the nearest seam with why it was deferred, the upgrade path, and the revisit trigger. The line itself stays one line.
+  - Append the marker to the entry: `(code: <path>::<symbol>)`, repo-relative path plus a symbol or text the file holds. No place in code -> `(no code site: <why>)`: a process decision, a feature not built (put its revisit trigger on the line), or a plain boundary (`(no code site: boundary)`, no trigger). Never a comment only to satisfy the gate.
   - Run until clean: `python3 <skill-dir>/scripts/check_markers.py <folder>`.
 - `## Completion gates`, only when every contract is ticked:
   - Tick the ``Use skill `nabu-verify` `` box.
-  - Tick the backlog box after the backlog sync above.
+  - Tick the `## Out of scope` box after the deferred-scope sync above.
   - Tick the marker box after `check_markers.py` exits 0.
   - A contract left `- [ ]` -> leave every gate open and hand off to `/nabu-build` for that contract.
 
@@ -146,18 +146,17 @@ Then:
 Stack slice `<tablet>/<N>` with later slices remaining:
 
 - Blocking `ASK` open -> stop. Offer the next slice after the user answers.
-- Else backlog non-blocking `ASK` items and continue without asking. Output the report first.
+- Else record non-blocking `ASK` items in `## Out of scope` and continue without asking. Output the report first.
 - jj: `jj edit` the next slice's pre-created revision. No unique match -> stop and ask.
 - End this skill, then continue to `/nabu-inscribe <tablet>/<N+1>`.
 
 Otherwise offer all that apply:
 
-- Top three backlog items, one marked most important.
+- Top three deferred items from `## Out of scope`, one marked most important.
 - `/nabu-archive` or `/nabu-retire` when the tablet is standalone or the stack is done.
 - Other options, if any.
 
 ## Rules
 
-- Create backlog when `ASK` or `DEFERRED` needs it.
 - Use the `renaming` skill. Ignore backwards compatibility: no legacy customers for old names.
 - The blueprint can be incomplete or wrong. Expand it when the finding is real. A contract this adds follows the Phase 4 tick rule.

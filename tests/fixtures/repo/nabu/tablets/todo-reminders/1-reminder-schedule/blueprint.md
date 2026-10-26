@@ -32,13 +32,26 @@
 
 ## Completion gates
 - [x] Use skill `nabu-verify` and follow verbatim. Cannot be skipped or made up.
-- [x] Fill backlog.md with follow up work. Remove already fixed.
+- [x] `## Out of scope` holds the follow-up work. Items already done are removed.
 
 ## Boundaries
 
 - **In scope:** `reminders` table, `ReminderScheduleService`, `ReminderScanner`, logging `ReminderSink`, env vars, admin status + scan endpoints, composite tests with a fake clock.
 - **Out of scope:** Push and email delivery (`todo-reminders-2`), user-facing API (`todo-reminders-3`), scan history, recurring reminders, UI.
 - **Assumption:** One database for API and scanner. Confirm at the pre-implementation gate.
+
+## Out of scope
+
+- Recurring reminders. Deferred: One-shot reminders cover v1; add when users ask for repeats.
+- Scanner pagination. Deferred: Due rows per tick stay small until real usage data says otherwise.
+- Persist scan history. Deferred: In-memory status covers slice 1; revisit if operators need history.
+- Public due-reminders endpoint. Deferred: Slice 3 owns the reminder API; the internal `findDue` method is enough for now.
+- Per-user time zone. Deferred: v1 stores the time zone on each reminder. **Risk:** a user who moves keeps old time zones on old reminders; slice 3 should show the stored zone next to the time.
+- Fixture reminders for local development. Deferred: Enables slice 2–3 demos without real data; add when the API slice starts.
+- Shared scheduler loop. Deferred: Slice 1 ships a focused module; refactor when a third loop appears.
+- Centralize reminder env in SETTINGS. Deferred: Slice 1 uses direct env reads; low risk for v1.
+- Extract shared time helpers. Deferred: Same logic; refactor when the due-date code changes next.
+- Eval: polling vs delayed queue. Deferred: User chose polling in outline; measure before switching.
 
 ## Gotchas
 

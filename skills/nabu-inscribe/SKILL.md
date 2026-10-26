@@ -45,12 +45,12 @@ Run `nabu` and write artifacts from the repo root: its paths are root-relative. 
 
    - Read the `read:` files, then write the `<template>` to the `write:` path.
    - Apply `<context>`, `<rules>`, and `<instruction>` as guidance. Never copy their wrapper tags into the artifact.
-   - Stop when `nabu instructions build <target>` reports `state: ready`. An artifact outside that closure (`backlog`) is written only when there is deferred work, as its instruction says.
+   - Stop when `nabu instructions build <target>` reports `state: ready`.
 
 ## Artifact intent
 
 - Scope stack artifacts to the current slice's declared responsibility so later slices remain independent.
-- Contracts in the blueprint are the build checklist. Deferred work goes in the backlog. The implementer derives the work steps, so the blueprint holds no step list.
+- Contracts in the blueprint are the build checklist. Deferred work goes in `## Out of scope`, one line per item. The implementer derives the work steps, so the blueprint holds no step list.
 - Local, loosely coupled design. Easy deletion > speculative extensibility.
 - Load-bearing external claims (API, config key, version support, vendor limit): check official docs (context7 or web) before the blueprint relies on them. Memory-only claim -> mark it `UNCERTAIN` in the blueprint.
 - Blueprint stays at outcome, contract, and component level. Code shapes (classes, helpers, state variables) are build's call unless a contract depends on one.

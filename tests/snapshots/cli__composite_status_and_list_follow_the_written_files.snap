@@ -9,7 +9,6 @@ stack.md  ready
 
 1-first  1/1 tasks  ready to archive
   blueprint  done
-  backlog    ready
 
 $ nabu list
 exit 0

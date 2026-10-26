@@ -7,7 +7,7 @@ description: Use when finished nabu tablets or completed stacks should be delete
 
 Deletes whole finished tablets. A stacked tablet goes with all its slices. Nothing moves to `nabu/archive/`: version control history keeps every artifact. `nabu-archive` is the alternative that keeps a dated copy in the tree.
 
-A blueprint is not long-term documentation. Before its folder goes, its lasting decisions move into code comments and its backlog gets a new home.
+A blueprint is not long-term documentation. Before its folder goes, its lasting decisions move into code comments and its deferred work gets a new home.
 
 A non-zero `nabu` exit stops the tablet it ran for. Show the user its `error:` and `fix:` lines.
 
@@ -25,16 +25,13 @@ Run `nabu` and write files from the repo root: its paths are root-relative.
    - Clean -> nothing to do.
    - An entry without a marker, or one whose marker no longer resolves -> propose a short why-comment at the code it governs, or `(no code site: <why>)`.
    - An entry that is no longer true -> report it, no comment.
-4. **Settle the backlog.** Read the tablet's `backlog.md`, or every slice's `backlog.md` for a stack. Propose one disposition per item:
-   - **move:** into a new tablet. Name it now, create it in step 6.
-   - **todo:** stays as the `TODO:` comment its marker points to. Write one only when step 3 found it missing, and only for a known shortcut in shipped code.
-   - **drop:** discarded. It survives only in history.
-   - No `keep`: nothing stays in the tree.
+4. **Settle deferred work.** Read `## Out of scope` of every `blueprint.md` of the tablet. Propose one disposition per deferred item (plain boundary lines need none):
+   - **keep:** stays as the `TODO:` comment its marker points to. Write one only when step 3 found it missing, and only for a known shortcut in shipped code.
+   - **drop:** discarded. Delete the `TODO:` comment its marker points to. The line goes with the folder and survives only in history.
 5. **Approve.** Ask once for the whole set: tablets to retire, proposed comments, and every item disposition. Retiring deletes the folders.
 6. **Retire each tablet.**
    - IFF `.jj/` exists: the whole run lands in one revision. `@` empty -> `jj describe -m "retire <tablets>"`, else `jj new -m "retire <tablets>"`.
-   - Write its approved comments and `TODO:`s, then delete `nabu/tablets/<tablet>/`.
-   - Only for a deleted tablet, run its `move` writes (`nabu new`, then the item text).
+   - Apply its `drop` deletions, write its approved comments and `TODO:`s, then delete `nabu/tablets/<tablet>/`.
    - A failed tablet is reported with its writes skipped, and the rest continue.
 7. **Check.** `nabu list` no longer shows any retired tablet.
-8. **Report.** Retired tablets, comments and `TODO:`s written, moved items with their new tablets, failed tablets with causes and skipped writes. Name how to find a retired tablet again: `jj log -r 'files("nabu/tablets/<tablet>")'`, or `git log -- nabu/tablets/<tablet>` without jj.
+8. **Report.** Retired tablets, comments and `TODO:`s written, every deferred item with no code site (the folder was its only home, so the user decides whether one becomes a new tablet or an issue), and failed tablets with causes and skipped writes. Name how to find a retired tablet again: `jj log -r 'files("nabu/tablets/<tablet>")'`, or `git log -- nabu/tablets/<tablet>` without jj.

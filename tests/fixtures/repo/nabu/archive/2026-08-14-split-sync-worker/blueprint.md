@@ -39,7 +39,7 @@ Today the API process runs the sync loop on a timer when `SYNC_IN_PROCESS=true`.
 
 ## Completion gates
 - [x] Use skill `nabu-verify` and follow verbatim. Cannot be skipped or made up.
-- [x] Fill backlog.md with follow up work. Remove already fixed.
+- [x] `## Out of scope` holds the follow-up work. Items already done are removed.
 
 ## Out of scope
 
@@ -49,6 +49,12 @@ Today the API process runs the sync loop on a timer when `SYNC_IN_PROCESS=true`.
 - Autoscaling the worker.
 - The legacy `POST /sync/push` handler.
 - Moving `scripts/backfill.ts` onto the queue.
+- Deploy / CI env injection. Deferred: Those files never documented the existing var; this change does not add a deploy matrix. Revisit: First environment that still runs sync inside the API after this ships, or an ops request to template the new var.
+- SyncClient still reads `process.env` directly. Deferred: Pre-existing; folding all of its env reads into `SETTINGS` is unrelated to the worker split. Revisit: Next time this client is touched for config.
+- Generated ops docs. Deferred: The ops docs are generated from source; do not hand-edit generated pages unless asked. Revisit: After the next docs refresh, if the env split is still missing.
+- Legacy push endpoint stays in the API. Deferred: User asked for the scheduled loop only. Moving the push handler onto the queue changes its response contract. Revisit: Push traffic shows up in API latency after this ships.
+- Close the direct `runSyncPass()` import. Deferred: Routing the backfill through the queue changes its retry and timeout behaviour. Revisit: Next new direct caller of `runSyncPass()`.
+- Per-list sync interval removed. Deferred: No remaining caller needs a list-specific interval. The unused `parseListSyncInterval` helper was deleted. Revisit: Product asks for faster sync on shared lists only.
 
 ## Gotchas
 

@@ -17,7 +17,7 @@
 - **Pending only on GET** — GET lists `pending` reminders ordered by `fireAt`.
 - **Validation** — Zod at the boundary; unknown time zone → 400.
 - **Todo deleted** — All its pending reminders are cancelled in the same transaction.
-- **Rate model** — No per-user limit in v1 (backlog).
+- **Rate model** — No per-user limit in v1 (out of scope).
 - **Response times** — `fireAt` in UTC only in v1.
 
 ## Flow
@@ -38,13 +38,26 @@
 
 ## Completion gates
 - [x] Use skill `nabu-verify` and follow verbatim. Cannot be skipped or made up.
-- [x] Fill backlog.md with follow up work. Remove already fixed.
+- [x] `## Out of scope` holds the follow-up work. Items already done are removed.
 
 ## Boundaries
 
 - **In scope:** Reminder API service, controller, DTOs/Zod, snooze, cancel, cascade on todo delete, composite tests (create, past time, bad zone, snooze, cancel, viewer access, test send).
 - **Out of scope:** Reminder history UI, recurring reminders, snooze presets, bulk endpoints, local time on the response.
 - **Depends on:** `ReminderScheduleService.create`, `ReminderScheduleService.findDue`, `ReminderDeliveryService.sendNow`.
+
+## Out of scope
+
+- Sent reminder retention. Deferred: history API not in v1; acceptable table growth until operator feedback.
+- POST idempotency. Deferred: v1 accepts duplicates; clients can debounce.
+- Live scanner state in the response. Deferred: in-process status is enough for single-instance v1; slice 1 blueprint documents the multi-instance caveat.
+- Partial success on bulk create. Deferred: simpler failure contract for v1; all-or-nothing specified in spec.
+- Snooze presets. Deferred: stack v1 takes an explicit time so clients own the presets.
+- Local time on the response. Deferred: Clients format time themselves in v1.
+- Reminder count cap per todo. Deferred: until real usage data exists.
+- POST rate limiting. Deferred: v1 relies on auth + the delivery cap item; add when abuse data warrants.
+- Bulk snooze. Deferred: single snooze is enough for v1.
+- Web reminder picker. Deferred: stack v1 is the JSON API; the mobile app ships the picker first.
 
 ## Gotchas
 
@@ -53,4 +66,4 @@
 - **Shared lists** — Editors can add reminders, but delivery goes to the reminder's creator only.
 - **Test send** — `sendTest` must not change the reminder state.
 - **Cascade** — Cancel reminders in the same transaction as the todo delete, or the scanner may fire one in between.
-- **Large reminder lists** — Many reminders ⇒ long GET; acceptable v1; cap deferred to backlog.
+- **Large reminder lists** — Many reminders ⇒ long GET; acceptable v1; cap deferred, see Out of scope.

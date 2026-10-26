@@ -473,10 +473,10 @@ fn status_refuses_a_schema_with_a_dependency_cycle() {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("defaults/schemas/specless/schema.toml"),
     )
     .unwrap();
-    // `blueprint` now requires `backlog`, which already requires `blueprint`.
+    // `blueprint` now requires itself.
     sandbox.write(
         "nabu/schemas/specless/schema.toml",
-        &builtin.replace("requires = []", "requires = [\"backlog\"]"),
+        &builtin.replace("requires = []", "requires = [\"blueprint\"]"),
     );
     insta::assert_snapshot!(assert_refused(
         &sandbox,
@@ -594,10 +594,9 @@ fn list_prints_an_error_row_per_broken_tablet_and_still_prints_the_rest() {
     .unwrap();
     sandbox.write(
         "nabu/schemas/cyclic/schema.toml",
-        &builtin.replace("requires = []", "requires = [\"backlog\"]"),
+        &builtin.replace("requires = []", "requires = [\"blueprint\"]"),
     );
     sandbox.write("nabu/schemas/cyclic/templates/blueprint.md", "# B\n");
-    sandbox.write("nabu/schemas/cyclic/templates/backlog.md", "# L\n");
     sandbox.write("nabu/schemas/cyclic/templates/stack.md", "# S\n");
     sandbox.write("nabu/tablets/bad-graph/.nabu.toml", "schema = \"cyclic\"\n");
     let before = sandbox.tree();
@@ -632,8 +631,7 @@ fn fresh_slice_shows_blocked_artifacts_with_their_unfinished_ids() {
          stack.md  ready\n\
          \n\
          1-first  0/0 tasks\n  \
-         blueprint  ready\n  \
-         backlog    blocked  needs blueprint\n"
+         blueprint  ready\n"
     );
 }
 
@@ -782,7 +780,7 @@ fn instructions_artifact_serves_context_and_rules_from_every_layer() {
     let sandbox = Sandbox::with_fixture("repo");
     sandbox.write_global(
         "config.toml",
-        "context = \"\\n\\nglobal context\\n\"\n[rules]\nblueprint = [\"global rule\"]\nbacklog = [\"other artifact\"]\n",
+        "context = \"\\n\\nglobal context\\n\"\n[rules]\nblueprint = [\"global rule\"]\n",
     );
     sandbox.write(
         "nabu/config.toml",
@@ -798,13 +796,25 @@ fn instructions_artifact_serves_context_and_rules_from_every_layer() {
 #[test]
 fn instructions_artifact_blocked_still_prints() {
     let sandbox = Sandbox::with_fixture("repo");
+    // The built-in schema has one artifact, so a second one that requires it is added here.
+    let builtin = fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("defaults/schemas/specless/schema.toml"),
+    )
+    .unwrap();
+    sandbox.write(
+        "nabu/schemas/specless/schema.toml",
+        &format!(
+            "{builtin}\n[[artifacts]]\nid = \"notes\"\ngenerates = \"notes.md\"\ntemplate = \"notes.md\"\nrequires = [\"blueprint\"]\n"
+        ),
+    );
+    sandbox.write("nabu/schemas/specless/templates/notes.md", "# Notes\n");
     assert_eq!(
         sandbox.nabu(&["new", &format!("{STACKED}/snooze")]).status,
         0
     );
     insta::assert_snapshot!(show(&sandbox.nabu(&[
         "instructions",
-        "backlog",
+        "notes",
         &format!("{STACKED}/snooze")
     ])));
 }

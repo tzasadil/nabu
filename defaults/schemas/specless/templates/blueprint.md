@@ -27,12 +27,12 @@
 ## Completion gates
 
 - [ ] Use skill `nabu-verify` and follow verbatim. Cannot be skipped or made up.
-- [ ] Fill backlog.md with follow up work. Remove already fixed.
-- [ ] Every decision, gotcha, and backlog entry carries `(code: <path>::<symbol>)` or `(no code site: <why>)`, and the `nabu-verify` marker check passes.
+- [ ] `## Out of scope` holds the follow-up work. Items already done are removed.
+- [ ] Every decision, gotcha, and Out of scope item carries `(code: <path>::<symbol>)` or `(no code site: <why>)`, and the `nabu-verify` marker check passes.
 
 ## Out of scope
 
-<!-- Where this feature stops -->
+<!-- Not a contract. Where this change stops, and work deferred to later. One line per item. -->
 
 ## Gotchas
 

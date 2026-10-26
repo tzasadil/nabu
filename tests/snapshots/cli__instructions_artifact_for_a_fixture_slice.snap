@@ -21,6 +21,8 @@ Keep the `## Completion gates` lines with the template wording. Add a gate only 
 
 Checkboxes go only under `## Contracts` and `## Completion gates`. Every checkbox in this file counts as progress, so a box anywhere else becomes a stray task.
 
+`## Out of scope` is not a contract. One line per item: where this change stops, or work deferred to later. Findings from review or implementation that must not widen scope go here too. After implementation each line carries `(code: <path>::<symbol>)`, pointing at the `TODO:` comment that holds why it was deferred, the upgrade path, and the revisit trigger. A deferred line with no place in code carries `(no code site: <why>)` and its revisit trigger on the line itself. A plain boundary line carries `(no code site: boundary)`.
+
 Any <!-- comment --> in the template file shouldn't be copy-pasted into the file.
 </instruction>
 
@@ -54,12 +56,12 @@ Any <!-- comment --> in the template file shouldn't be copy-pasted into the file
 ## Completion gates
 
 - [ ] Use skill `nabu-verify` and follow verbatim. Cannot be skipped or made up.
-- [ ] Fill backlog.md with follow up work. Remove already fixed.
-- [ ] Every decision, gotcha, and backlog entry carries `(code: <path>::<symbol>)` or `(no code site: <why>)`, and the `nabu-verify` marker check passes.
+- [ ] `## Out of scope` holds the follow-up work. Items already done are removed.
+- [ ] Every decision, gotcha, and Out of scope item carries `(code: <path>::<symbol>)` or `(no code site: <why>)`, and the `nabu-verify` marker check passes.
 
 ## Out of scope
 
-<!-- Where this feature stops -->
+<!-- Not a contract. Where this change stops, and work deferred to later. One line per item. -->
 
 ## Gotchas
 

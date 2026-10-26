@@ -15,7 +15,7 @@ Critique one proposed tablet or slice, resolve verified findings, leave its arti
 
 - Resolve artifact paths from the `write:` and `read:` lines of `nabu instructions` (`nabu status` prints none).
 - Conflict precedence: user requirement, then `blueprint.md` contracts.
-- `backlog.md` is non-normative. Deferred work cannot silently rewrite contracts.
+- `## Out of scope` is non-normative. Deferred work cannot silently rewrite contracts.
 
 ## Reviewer contract
 
@@ -56,7 +56,7 @@ python3 {skillRoot}/scripts/check_bundle.py <folder>
 
 2. Parse each `<finding>`. One internal disposition:
    - **REJECT:** evidence proves the finding wrong. Leave artifacts unchanged.
-   - **FIX:** smallest coherent artifact edit. Unobserved speculative concern -> backlog only.
+   - **FIX:** smallest coherent artifact edit. Unobserved speculative concern -> `## Out of scope` only.
    - **ASK:** product intent is missing. Default here when even slightly unsure. Ask one answerable question with the `asking-question` skill. Leave that finding unchanged.
 3. Behavioral fixes: update blueprint contracts and decisions. A changed ticked contract goes back to `- [ ]`. Blueprint is not a requirements dump and not a step list.
 4. Re-read the bundle for contract, flow, and terminology consistency.

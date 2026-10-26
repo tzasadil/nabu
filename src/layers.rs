@@ -45,10 +45,6 @@ const BUILTIN: &[(&str, &str)] = &[
         include_str!("../defaults/schemas/specless/schema.toml"),
     ),
     (
-        "schemas/specless/templates/backlog.md",
-        include_str!("../defaults/schemas/specless/templates/backlog.md"),
-    ),
-    (
         "schemas/specless/templates/blueprint.md",
         include_str!("../defaults/schemas/specless/templates/blueprint.md"),
     ),

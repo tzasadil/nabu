@@ -44,7 +44,7 @@ You are **ui-agent**. Find user-visible, accessibility, interaction, and fronten
 ### CROSS_FRONTEND_PARITY
 
 - Find sibling clients of the same backend (web, admin, mobile, email) from workspace layout and shared API clients, not the diff alone.
-- A change in one reaches each sibling with the same feature, unless the spec, backlog, or a comment names the divergence.
+- A change in one reaches each sibling with the same feature, unless the spec, its `## Out of scope`, or a comment names the divergence.
 - Report the lagging file and symbol.
 
 ### UI_RUNTIME_BEHAVIOR

@@ -278,7 +278,7 @@ tracks = "tasks.md"
             .iter()
             .map(|a| a.id.as_str())
             .collect();
-        assert_eq!(ids, ["blueprint", "backlog"]);
+        assert_eq!(ids, ["blueprint"]);
         assert_eq!(resolved.schema.build.requires, ["blueprint"]);
         assert_eq!(resolved.schema.build.tracks, "blueprint.md");
         assert_eq!(resolved.path, "defaults/schemas/specless/schema.toml");
@@ -301,9 +301,9 @@ tracks = "tasks.md"
         );
         assert!(
             layers
-                .template("specless", "backlog.md")
+                .template("specless", "stack.md")
                 .unwrap()
-                .contains("Deferred scope items")
+                .starts_with("# Stack:")
         );
     }
 

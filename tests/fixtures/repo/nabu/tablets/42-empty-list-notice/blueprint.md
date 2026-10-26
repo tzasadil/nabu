@@ -30,7 +30,7 @@ The list page renders blank when a list has no items, so users think the app is 
 
 ## Completion gates
 - [x] Use skill `nabu-verify` and follow verbatim. Cannot be skipped or made up.
-- [x] Fill backlog.md with follow up work. Remove already fixed.
+- [x] `## Out of scope` holds the follow-up work. Items already done are removed.
 
 ## Out of scope
 
@@ -39,6 +39,10 @@ The list page renders blank when a list has no items, so users think the app is 
 - A separate message for filtered-to-empty.
 - Error handling for failed fetches.
 - Server-side changes.
+- Archived empty lists still show in the sidebar. Deferred: The issue is about the list page. Changing sidebar counts is a separate product call. Revisit: Users report the sidebar count does not match what they see.
+- Notice has no call to action. Deferred: Issue asks for a notice, not a new flow. A button needs design input. Revisit: Usage data shows people leave empty lists without adding items.
+- Filtered-to-empty uses the same notice. Deferred: The reported bug is the truly empty list. A second message needs copy. Revisit: Users read the notice as data loss after filtering.
+- Load errors still blank the page. Deferred: Different failure from an empty list; not in the issue. Revisit: A load failure is reported as "my list is empty".
 
 ## Gotchas
 

@@ -10,7 +10,7 @@
 
 A small CLI for spec-driven development, built around jj and stacked pull requests. Heavily inspired by [OpenSpec](https://github.com/Fission-AI/OpenSpec).
 
-Work is planned in **tablets**. A tablet is one folder that holds the artifacts for one piece of work (`blueprint.md`, `backlog.md`). The blueprint's contracts are the build checklist.
+Work is planned in **tablets**. A tablet is one folder that holds the artifacts for one piece of work. Usually that is one `blueprint.md`: its contracts are the build checklist, and its `## Out of scope` holds deferred work.
 
 ## Built for jj and stacked PRs
 
@@ -38,7 +38,7 @@ nabu init --local    # per project setup
 ## Goals
 
 - **jj native.** Built for [jj](https://github.com/jj-vcs/jj). Git is not required.
-- **Stacks first.** A tablet can hold a `stack.md`. The stack splits the tablet into slices, one subfolder per slice. The `stack.md` template lives with the other templates (`blueprint.md`, `backlog.md`).
+- **Stacks first.** A tablet can hold a `stack.md`. The stack splits the tablet into slices, one subfolder per slice. The `stack.md` template lives with the other templates (`blueprint.md`).
 - **Fully configurable.** Artifacts, templates, and rules come from config.
 - **Global settings and templates.** Set them once in `~/.config/nabu/`. A repo overrides only what differs.
 - **Self-learning.** `nabu-learn` mines past sessions for repeated corrections and friction. It turns them into learned rules and reviewer rules, plus ranked process improvements. Every rule cites the sessions it came from.
@@ -46,7 +46,7 @@ nabu init --local    # per project setup
 
 ## Extras
 
-- **Backlog.** Each tablet keeps a `backlog.md` of deferred findings. The backlog never widens scope and never counts toward progress.
+- **Deferred work stays out of scope.** Each blueprint's `## Out of scope` lists deferred work, one line per item, with a pointer to its `TODO:` in code. It never widens scope and never counts toward progress.
 
 ## What nabu avoids
 

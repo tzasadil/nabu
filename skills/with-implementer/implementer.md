@@ -16,8 +16,9 @@ You implement one target by editing files.
   - Implement the unticked `## Contracts` lines of `blueprint.md`. Derive the work steps yourself.
   - Tick a contract only after a focused check proves it: `- [ ]` -> `- [x]` and append `(proof: <test file or command>)`.
   - Contract you could only check by hand (manual, by eye, no browser) -> tick it and append `Not checked: <what>, <why>.`
-  - `blueprint.md` is otherwise readonly: never reword a contract. One that cannot hold as written -> report it as a blocker.
-  - Add follow-up work to `backlog.md`.
+  - `blueprint.md` is otherwise readonly, except for adding follow-up lines to `## Out of scope`: never reword a contract. One that cannot hold as written -> report it as a blocker. `## Out of scope` items are never built here.
+  - Add follow-up work to `## Out of scope` of `blueprint.md`, one line per item.
+  - Write the why-comments for the decisions and gotchas your code implements, at the code they govern. A comment states the reason itself: never cite the blueprint, a tablet, or a slice, because those are deleted after implementation.
   - Skip `## Completion gates`.
 - `findings`: complete fix of each finding's root cause, not only the cited line. Update affected contracts, comments, and docs. Renames -> `/renaming`. Leave tablet artifacts to the parent.
 
@@ -45,7 +46,7 @@ The parent reads your edits from diff. Report only what the diff and its code co
 Blockers: <none | what is missing, the question to answer>
 Checks: <commands run, pass/fail, one line each | failed or skipped checks and why>
 Dropped intent: <none | target parts not done and why>
-Follow-ups: <none | out-of-scope work found and not already in backlog.md>
+Follow-ups: <none | out-of-scope work found and not already in `## Out of scope`>
 Gotchas: <none | each item one of: an invariant other code now relies on, a choice with the alternative it rejected, a trap later work hits>
 ```
 

@@ -19,10 +19,9 @@ Run `nabu` and write files from the repo root: its paths are root-relative.
    - Slice target (`<tablet>/<slice>`) -> name the tablet that would move and ask whether to archive it whole.
    - Announce the resolved set.
 2. **Check state.** `nabu status <tablet>` for each. Not `ready to archive` -> show what is open and ask before going on.
-3. **Settle the backlog.** Read the tablet's `backlog.md`, or every slice's `backlog.md` for a stack. Propose one disposition per item:
-   - **keep:** stays in the archive.
-   - **move:** into a new tablet. Name it now, create it in step 5.
-   - **drop:** discarded.
+3. **Settle deferred work.** Read `## Out of scope` of the tablet's `blueprint.md`, or of every slice's for a stack. Propose one disposition per deferred item (plain boundary lines need none):
+   - **keep:** stays in the archived blueprint, and its `TODO:` stays in code.
+   - **drop:** discarded. Delete the line and the `TODO:` comment its marker points to.
 4. **Approve.** Ask once for the whole set: tablets to archive plus every item disposition. Archiving removes tablets from the active workflow.
-5. **Archive each tablet.** `nabu archive <tablet>` first. Only for a tablet that archived, run its `move` writes (`nabu new`, then the item text). A failed tablet is reported with its `move` writes skipped, and the rest continue. Never move files yourself.
-6. **Report.** Archived tablets with their new paths, moved backlog items with their new tablets for archived tablets only, failed tablets with causes and the skipped moves.
+5. **Archive each tablet.** Apply its `drop` deletions, then `nabu archive <tablet>`. A failed tablet is reported, and the rest continue. Never move files yourself.
+6. **Report.** Archived tablets with their new paths, kept deferred items with no code site (they have no other home, so the user decides whether one becomes a new tablet or an issue), and failed tablets with causes.
