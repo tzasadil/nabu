@@ -145,7 +145,7 @@ Stack slice `<tablet>/<N>` with later slices remaining:
 Otherwise offer all that apply:
 
 - Top three backlog items, one marked most important.
-- `/nabu-archive` when the tablet is standalone or the stack is done.
+- `/nabu-archive` or `/nabu-retire` when the tablet is standalone or the stack is done.
 - Other options, if any.
 
 ## Rules
