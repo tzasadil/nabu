@@ -19,7 +19,9 @@ Section 'completion gate' is mandatory to be included after implementation and w
 
 Implementation/verification types of tasks must sit before 'completion gates', but don't need to follow the template structure exactly. E.g., one can split it into multiple tasks sections if suitable. Extend with concrete work items instead of what's in the template.
 
-- impl along with verification (tests, linting, build, etc.). -> completion gate that checks the work and enforces the blueprint and good coding. Must be run automatically after impl. -> artifacts update ('post work cleanup ensuring tablet is ready for archive') to update the blueprint and backlog with new insights from implementation. Must be run only after everything else is done.
+- impl along with verification (tests, linting, build, etc.). -> completion gate that checks the work and enforces the blueprint and good coding. Must be run automatically after impl. -> artifacts update ('post work cleanup ensuring tablet is ready for archive'). Must be run only after everything else is done. The blueprint changes only where implementation changed a decision or contract. Build records (what ran, how the code is structured) never go into the blueprint: the code and the run already show them. Follow-up work goes into the backlog.
+
+Point, never restate. A task holds what the blueprint lacks: file paths, commands, order, and gates. For what to build, it names the blueprint section it implements (for example `Decisions: Producer seam` or `Contracts 3-5`) instead of repeating its rules, values, or `TODO:` text. A test task names its test file and the contracts it covers.
 
 Additional sections may be added at will, but they must abide by the intentions above.
 
