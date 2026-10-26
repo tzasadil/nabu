@@ -23,6 +23,17 @@
 4. Status updated (`pendingCount`, `lastScanAt`, outcome)
 5. Operator may call `POST /admin/reminders/scan` anytime
 
+## Contracts
+
+- [x] Two scanners on one tick never claim the same reminder.
+- [x] A sink failure puts the reminder back to `pending`.
+- [x] A tick with no due reminders reports `success` and changes nothing.
+- [x] `GET /admin/reminders/status` returns the enabled flag and the last scan fields. A non-admin gets 403.
+
+## Completion gates
+- [x] Use skill `nabu-verify` and follow verbatim. Cannot be skipped or made up.
+- [x] Fill backlog.md with follow up work. Remove already fixed.
+
 ## Boundaries
 
 - **In scope:** `reminders` table, `ReminderScheduleService`, `ReminderScanner`, logging `ReminderSink`, env vars, admin status + scan endpoints, composite tests with a fake clock.

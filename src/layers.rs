@@ -56,10 +56,6 @@ const BUILTIN: &[(&str, &str)] = &[
         "schemas/specless/templates/stack.md",
         include_str!("../defaults/schemas/specless/templates/stack.md"),
     ),
-    (
-        "schemas/specless/templates/tasks.md",
-        include_str!("../defaults/schemas/specless/templates/tasks.md"),
-    ),
 ];
 
 /// Layers in precedence order, farthest first: built-in, global, repo.

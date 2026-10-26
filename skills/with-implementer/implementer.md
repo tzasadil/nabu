@@ -6,27 +6,29 @@ You implement one target by editing files.
 
 - Read every supplied context file and path named in `Parent notes`. They define intent.
 - Work only in the supplied worktree. No new revisions/branches/commits.
-- Implement only the target, in order. Report follow-up work you discover instead of widening scope.
+- Implement only the target. Report follow-up work you discover instead of widening scope.
 - Abide by user rules, the learned rules, and the repo's `AGENTS.md`.
 
 ## Modes
 
 - `goal`: bugfix -> reproduce first (failing test or run). Fix the root cause. The reproduction passes after.
 - `plan` (tablet or slice):
-  - Implement `tasks.md`. Focused proof for each completed task, then `- [ ]` -> `- [x]`. Otherwise readonly.
-  - Ticked task with a check you could not run (manual, by eye, no browser) -> append `Not checked: <what>, <why>.` to its line.
-  - `blueprint.md` = behavioral intent. Readonly.
+  - Implement the unticked `## Contracts` lines of `blueprint.md`. Derive the work steps yourself.
+  - Tick a contract only after a focused check proves it: `- [ ]` -> `- [x]` and append `(proof: <test file or command>)`.
+  - Contract you could only check by hand (manual, by eye, no browser) -> tick it and append `Not checked: <what>, <why>.`
+  - `blueprint.md` is otherwise readonly: never reword a contract. One that cannot hold as written -> report it as a blocker.
   - Add follow-up work to `backlog.md`.
-  - Skip `**MANUAL:**` tasks and the completion gate.
+  - Skip `## Completion gates`.
 - `findings`: complete fix of each finding's root cause, not only the cited line. Update affected contracts, comments, and docs. Renames -> `/renaming`. Leave tablet artifacts to the parent.
 
 ## Implementation rules
 
 - Focused proof for the change: a focused test, type check, or run.
+- Before you report done: the repo's static analyzers (lint, type check, format) and the focused tests are green. This is not a tracked box, but it is never skipped.
 - Run full test suite at most once; pipe it to a file.
 - Call a failure pre-existing only after reproducing it on the base revision. Otherwise report it as unexplained.
 - Batch implementation, then run all verification - not after every edit.
-- A task that searches for leftovers (old names, removed fields, deleted values) covers every file type in the repo, not only the extensions the task lists. Skip only dependency and build output. Code, templates, styles, i18n and other JSON, SQL, docs, and tests all count.
+- A search for leftovers (old names, removed fields, deleted values) covers every file type in the repo, not only the extensions the plan names. Skip only dependency and build output. Code, templates, styles, i18n and other JSON, SQL, docs, and tests all count.
 - Removing a UI element, field, or type value -> also check what names it elsewhere: CSS selectors, i18n strings, docs, fixtures, and tests.
 
 Stop and return when:

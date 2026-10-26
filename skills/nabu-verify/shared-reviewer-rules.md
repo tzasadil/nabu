@@ -84,7 +84,7 @@ status: findings
 ## <severity>: <one-line problem>
 
 - loc: `<path>::<symbol>`
-- spec: <plan step, requirement id, or AGENTS.md section>
+- spec: <contract, requirement id, or AGENTS.md section>
 - evidence: <short proof: caller, type, upstream guarantee, failing scenario>
 - hint: <concrete fix>
 ```

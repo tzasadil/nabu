@@ -1,5 +1,5 @@
 //! Guards the exit codes of the refine gate script `check_bundle.py`.
-//! Exit 2 on a folder without `tasks.md` matters most: the gate must never pass on empty input.
+//! Exit 2 on a folder without `blueprint.md` matters most: the gate must never pass on empty input.
 
 use std::fs;
 use std::path::PathBuf;
@@ -18,21 +18,20 @@ struct Bundle {
 }
 
 impl Bundle {
-    fn new(tasks: Option<&str>, blueprint: &str) -> Self {
-        Self::named("demo", tasks, blueprint)
+    fn new(blueprint: Option<&str>) -> Self {
+        Self::named("demo", blueprint)
     }
 
-    fn named(tablet: &str, tasks: Option<&str>, blueprint: &str) -> Self {
+    fn named(tablet: &str, blueprint: Option<&str>) -> Self {
         let tmp = tempfile::tempdir().unwrap();
         let repo = tmp.path().canonicalize().unwrap().join("repo");
         let folder = repo.join("nabu/tablets").join(tablet);
         fs::create_dir_all(&folder).unwrap();
         fs::create_dir_all(repo.join("src")).unwrap();
         fs::write(repo.join("src/lib.rs"), "").unwrap();
-        if let Some(tasks) = tasks {
-            fs::write(folder.join("tasks.md"), tasks).unwrap();
+        if let Some(blueprint) = blueprint {
+            fs::write(folder.join("blueprint.md"), blueprint).unwrap();
         }
-        fs::write(folder.join("blueprint.md"), blueprint).unwrap();
         Self { _tmp: tmp, folder }
     }
 
@@ -50,43 +49,96 @@ impl Bundle {
     }
 }
 
-const CLEAN_TASKS: &str = "# TODO Checklist\n\n## 1. Work\n- [ ] 1.1 Edit `src/lib.rs`\n";
-const CLEAN_BLUEPRINT: &str =
-    "# Blueprint demo\n\n## Gotchas\n- UNCERTAIN: a claim. Settled by task 1.1.\n";
+const CONTRACTS: &str = "## Contracts\n- [ ] `src/lib.rs` exports the parser.\n\n";
+const GATES: &str = "## Completion gates\n- [ ] Use skill `nabu-verify`.\n\n";
+const GOTCHAS: &str = "## Gotchas\n- UNCERTAIN: a claim.\n";
+
+fn blueprint(sections: &[&str]) -> String {
+    format!("# Blueprint demo\n\n{}", sections.concat())
+}
 
 #[test]
 fn clean_folder_exits_zero() {
-    let (code, out) = Bundle::new(Some(CLEAN_TASKS), CLEAN_BLUEPRINT).check();
+    let (code, out) = Bundle::new(Some(&blueprint(&[CONTRACTS, GATES, GOTCHAS]))).check();
     assert_eq!((code, out.as_str()), (0, "0 error(s), 0 warning(s)\n"));
 }
 
 #[test]
-fn folder_without_tasks_exits_two() {
-    let (code, _) = Bundle::new(None, CLEAN_BLUEPRINT).check();
+fn folder_without_blueprint_exits_two() {
+    let (code, _) = Bundle::new(None).check();
     assert_eq!(code, 2);
 }
 
 #[test]
-fn unresolved_task_path_exits_one() {
-    let tasks = "# TODO Checklist\n\n## 1. Work\n- [ ] 1.1 Edit `src/missing.rs`\n";
-    let (code, out) = Bundle::new(Some(tasks), CLEAN_BLUEPRINT).check();
+fn contract_path_in_a_missing_folder_exits_one() {
+    let contracts = "## Contracts\n- [ ] `lib/missing.rs` exports the parser.\n\n";
+    let (code, out) = Bundle::new(Some(&blueprint(&[contracts, GATES]))).check();
     assert_eq!(code, 1);
     assert!(
-        out.contains("path does not resolve: `src/missing.rs`"),
+        out.contains("path does not resolve: `lib/missing.rs`"),
         "{out}"
     );
 }
 
 #[test]
+fn new_file_in_an_existing_folder_only_warns() {
+    let contracts = "## Contracts\n- [ ] `src/parser.rs` exports the parser.\n\n";
+    let (code, out) = Bundle::new(Some(&blueprint(&[contracts, GATES]))).check();
+    assert_eq!(code, 0);
+    assert!(
+        out.contains("path does not exist yet: `src/parser.rs`"),
+        "{out}"
+    );
+}
+
+#[test]
+fn paths_outside_the_checklist_are_not_checked() {
+    let out_of_scope = "## Out of scope\n- `lib/missing.rs` stays as it is.\n";
+    let (code, out) = Bundle::new(Some(&blueprint(&[CONTRACTS, GATES, out_of_scope]))).check();
+    assert_eq!((code, out.as_str()), (0, "0 error(s), 0 warning(s)\n"));
+}
+
+#[test]
 fn uncertain_outside_gotchas_exits_one() {
-    let blueprint = "# Blueprint demo\n\n## Agent Decisions\n- UNCERTAIN: a claim.\n";
-    let (code, out) = Bundle::new(Some(CLEAN_TASKS), blueprint).check();
+    let decisions = "## Agent Decisions\n- UNCERTAIN: a claim.\n\n";
+    let (code, out) = Bundle::new(Some(&blueprint(&[decisions, CONTRACTS, GATES]))).check();
     assert_eq!(code, 1);
     assert!(out.contains("`UNCERTAIN` outside Gotchas"), "{out}");
 }
 
 #[test]
+fn stray_checkbox_in_any_list_form_exits_one() {
+    // `* [X]` counts as a task in the CLI, so the check must see it too.
+    let gotchas = "## Gotchas\n* [X] looks done\n";
+    let (code, out) = Bundle::new(Some(&blueprint(&[CONTRACTS, GATES, gotchas]))).check();
+    assert_eq!(code, 1);
+    assert!(
+        out.contains("checkbox outside Contracts and Completion gates"),
+        "{out}"
+    );
+}
+
+#[test]
+fn template_placeholder_checkbox_exits_one() {
+    let contracts = "## Contracts\n- [ ] <must-hold outcome>\n\n";
+    let (code, out) = Bundle::new(Some(&blueprint(&[contracts, GATES]))).check();
+    assert_eq!(code, 1);
+    assert!(out.contains("template placeholder checkbox"), "{out}");
+    assert!(out.contains("`## Contracts` has no checkbox"), "{out}");
+}
+
+#[test]
+fn missing_completion_gates_exits_one() {
+    let (code, out) = Bundle::new(Some(&blueprint(&[CONTRACTS]))).check();
+    assert_eq!(code, 1);
+    assert!(
+        out.contains("missing `## Completion gates` section"),
+        "{out}"
+    );
+}
+
+#[test]
 fn tablet_named_nabu_still_finds_the_repo_root() {
-    let (code, out) = Bundle::named("nabu", Some(CLEAN_TASKS), CLEAN_BLUEPRINT).check();
+    let (code, out) = Bundle::named("nabu", Some(&blueprint(&[CONTRACTS, GATES, GOTCHAS]))).check();
     assert_eq!((code, out.as_str()), (0, "0 error(s), 0 warning(s)\n"));
 }

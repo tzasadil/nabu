@@ -11,7 +11,7 @@ description: Use when the user changes requirements for a tablet whose implement
 - Paths, dependencies, schema rules: `nabu instructions <artifact-id> <target>`
 - A non-zero `nabu` exit stops this skill. Show the user its `error:` and `fix:` lines. Never continue on empty output.
 - Run `nabu` and write artifacts from the repo root: its paths are root-relative. Prefix the root to pass reviewers absolute paths.
-- Behavior conflicts: user request, `blueprint.md` contracts, then `tasks.md`
+- Behavior conflicts: user request, then `blueprint.md` contracts
 - `backlog.md` is non-normative deferred work
 
 ## Workflow
@@ -27,19 +27,17 @@ description: Use when the user changes requirements for a tablet whose implement
    - Behavior in `blueprint.md` `## Contracts`. A contract that lives only in `## Agent Decisions`, `## User Decisions`, or `## Flow` is hidden.
    - Boundaries and design in `## Agent Decisions`, `## Flow`, or `## Gotchas`.
    - A tweak that changes a design choice is a user decision. Record it in `## User Decisions`. Rewrite the entry it supersedes in either Decisions section. Never keep both.
-   - Execution and focused checks in `tasks.md`.
 3. **Update artifacts**
-   - `blueprint.md` before `tasks.md` so execution follows the contract.
-   - Add a corrective task instead of rewriting a completed task. Preserves history.
+   - Change `blueprint.md` contracts so the build follows them. A changed or new contract is `- [ ]`, even when its old wording was ticked: it needs fresh proof. Never keep the old line next to the new one.
    - Update `stack.md` when slice scope or responsibility changes. jj: it lives in the stack revision. Edit it there, or move a slice-side edit with `jj squash -u --keep-emptied --from @ --to <stack-rev> <path>`.
 4. **Restore coherence.** Re-read touched artifacts. Fix contradictions before product code.
 5. **Implement** the smallest code and test changes that satisfy the updated artifacts.
    - Small change (a few edits in one area) -> implement inline. Spawn overhead would exceed the savings.
-   - Larger -> delegate the new and corrective tasks (see Delegation), then continue here.
+   - Larger -> delegate the unticked contracts (see Delegation), then continue here.
    - Loop back to artifacts when coding exposes another intent mismatch.
 6. **Finish**
    - Focused tests, lint, type checks.
-   - Mark tasks complete only after their checks pass.
+   - Tick a contract only after a check proves it, with its proof on the line.
    - After a stack-slice tweak, return to the recorded jj revision.
    - Report checks, omissions, and blockers. Do not narrate artifact edits.
 
@@ -47,9 +45,9 @@ description: Use when the user changes requirements for a tablet whose implement
 
 Run `/with-implementer` with:
 
-- Mode `plan`, target: the tablet or slice folder.
+- Mode `plan`, review `full`, target: the tablet or slice folder. Its review replaces `/nabu-verify` for a tweak, so the completion gates stay as they are.
 - Context files: every path in the `read:` line of `nabu instructions build <target>`.
-- Parent notes: the requested tweak, the new and corrective task ids to implement, answers to blockers.
+- Parent notes: the requested tweak, the contracts it changed or added, answers to blockers.
 
 Then:
 
@@ -69,7 +67,7 @@ User on slice 3 of stack `foo`: "draft projects need auto-save every 10 seconds.
 - confirm stack `nabu/tablets/foo/stack.md`
 - map to slice 2
 - `jj edit <slice_2_rev>`
-- update `blueprint.md` + `tasks.md`, then the stack (`jj squash -u --keep-emptied` to the stack revision)
+- update `blueprint.md` contracts, then the stack (`jj squash -u --keep-emptied` to the stack revision)
 - implement (edits propagate to child revisions)
 - focused tests/lint
 - `jj edit <slice_3_rev>` back

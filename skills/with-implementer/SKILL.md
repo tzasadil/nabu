@@ -22,7 +22,9 @@ Why: exploration, test output, and retries stay out of your context. You review 
 
 ## Delegate
 
-- Before every spawn or continue, pin a fresh state: `jj log -r @ -T 'commit_id.short()' --no-graph`. Keep the commit id. It snapshots the working copy first => your own edits since the last pin stay out of the implementer's diff.
+- Before every spawn or continue, pin a fresh state at the tip: `jj log -r 'heads(@::)' -T 'change_id.short() ++ " " ++ commit_id.short() ++ "\n"' --no-graph`. Keep both ids. More than one line => several heads above `@` -> stop and ask.
+  - It snapshots the working copy first => your own edits since the last pin stay out of the implementer's diff.
+  - Why the tip, not `@`: when `@` is a lower stack slice, jj rebases the slices above it onto every edit. A diff at the tip shows what ships, conflicts in later slices included. On a plain revision the tip is `@`.
 - Spawn the `implementer` agent. Profile unavailable -> a general writer subagent. Omit `model`.
 - Always pass `run_in_background: false`. You are blocked until the implementer returns, because every next step needs its report. Same when you continue it with a later message.
 - Later call in the same run: continue the existing implementer session when the harness allows. Its context stays warm. Spawn fresh when its context holds stale intent, such as another change, stack slice, or mode.
@@ -48,11 +50,11 @@ Why: exploration, test output, and retries stay out of your context. You review 
 
 ## Review
 
-- Both modes: after subagent returns, run to get all its edits: `jj diff --git --ignore-all-space --from <commit_id> --to @`.
+- Both modes: after subagent returns, run to get all its edits: `jj diff --git --ignore-all-space --from <tip commit_id> --to <tip change_id>`. The change id, because the rebase gives the tip a new commit id.
 - git mode: `git diff -w` against `git stash create` output taken before spawn (empty -> `HEAD`), plus `git status` for new files.
 - `deferred` -> read the diff so you know what changed, then skip the review below. Act on `Blockers`, `Dropped intent`, `Gotchas`.
 - `full` -> judge the diff, not the report. Look for:
-  - **Plan adherence:** does what the implementation asked. Missing parts, misread intent, unrequested scope, product guesses. `plan`: ticked unimplemented tasks, contract drift from the blueprint.
+  - **Plan adherence:** does what the implementation asked. Missing parts, misread intent, unrequested scope, product guesses. `plan`: ticked contracts without proof or with a proof that does not cover them, reworded contracts.
   - **Correctness:** problems in the new code.
   - **Regressions:** breakage of old contracts.
   - **Loose ends:** stale references, docs, or config the change should have updated. Existing code the change duplicates instead of reusing.

@@ -473,10 +473,10 @@ fn status_refuses_a_schema_with_a_dependency_cycle() {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("defaults/schemas/specless/schema.toml"),
     )
     .unwrap();
-    // `blueprint` now requires `tasks`, which already requires `blueprint`.
+    // `blueprint` now requires `backlog`, which already requires `blueprint`.
     sandbox.write(
         "nabu/schemas/specless/schema.toml",
-        &builtin.replace("requires = []", "requires = [\"tasks\"]"),
+        &builtin.replace("requires = []", "requires = [\"backlog\"]"),
     );
     insta::assert_snapshot!(assert_refused(
         &sandbox,
@@ -486,7 +486,8 @@ fn status_refuses_a_schema_with_a_dependency_cycle() {
 
 // status
 
-const TASKS_TEMPLATE: &str = include_str!("../defaults/schemas/specless/templates/tasks.md");
+const BLUEPRINT_TEMPLATE: &str =
+    include_str!("../defaults/schemas/specless/templates/blueprint.md");
 
 #[test]
 fn status_plain_tablet() {
@@ -507,12 +508,12 @@ fn status_slice_target_prints_one_block_under_the_tablet_header() {
 }
 
 #[test]
-fn template_equal_tasks_file_is_not_done_and_blocks_archive() {
+fn template_equal_blueprint_is_not_done_and_blocks_archive() {
     let sandbox = Sandbox::with_fixture("repo");
     let slice = "nabu/tablets/todo-reminders/2-reminder-delivery";
     sandbox.write(
-        &format!("{slice}/tasks.md"),
-        &TASKS_TEMPLATE.replace('\n', "\r\n"),
+        &format!("{slice}/blueprint.md"),
+        &BLUEPRINT_TEMPLATE.replace('\n', "\r\n"),
     );
     insta::assert_snapshot!(show(&sandbox.nabu(&["status", "todo-reminders/2"])));
 }
@@ -527,7 +528,7 @@ fn stray_files_and_folders_outside_the_layout_are_ignored() {
     // A plain tablet has no slices, even when a folder looks like one.
     let fake = "nabu/tablets/42-empty-list-notice/1-fake";
     sandbox.write(&format!("{fake}/.nabu.toml"), "");
-    sandbox.write(&format!("{fake}/tasks.md"), "- [ ] never counted\n");
+    sandbox.write(&format!("{fake}/blueprint.md"), "- [ ] never counted\n");
     assert_eq!(
         show(&sandbox.nabu(&["status", "todo-reminders"])),
         stacked_before
@@ -560,7 +561,7 @@ fn status_refusals() {
 #[test]
 fn unreadable_artifact_stops_status_and_names_the_file() {
     let sandbox = Sandbox::with_fixture("repo");
-    let path = "nabu/tablets/42-empty-list-notice/tasks.md";
+    let path = "nabu/tablets/42-empty-list-notice/blueprint.md";
     fs::write(sandbox.repo.join(path), [0xff, 0xfe, 0x00]).unwrap();
     // Not `assert_refused`: its tree snapshot reads every file as text.
     let out = sandbox.nabu(&["status", "42-empty-list-notice"]);
@@ -593,11 +594,10 @@ fn list_prints_an_error_row_per_broken_tablet_and_still_prints_the_rest() {
     .unwrap();
     sandbox.write(
         "nabu/schemas/cyclic/schema.toml",
-        &builtin.replace("requires = []", "requires = [\"tasks\"]"),
+        &builtin.replace("requires = []", "requires = [\"backlog\"]"),
     );
     sandbox.write("nabu/schemas/cyclic/templates/blueprint.md", "# B\n");
     sandbox.write("nabu/schemas/cyclic/templates/backlog.md", "# L\n");
-    sandbox.write("nabu/schemas/cyclic/templates/tasks.md", "# T\n");
     sandbox.write("nabu/schemas/cyclic/templates/stack.md", "# S\n");
     sandbox.write("nabu/tablets/bad-graph/.nabu.toml", "schema = \"cyclic\"\n");
     let before = sandbox.tree();
@@ -633,8 +633,7 @@ fn fresh_slice_shows_blocked_artifacts_with_their_unfinished_ids() {
          \n\
          1-first  0/0 tasks\n  \
          blueprint  ready\n  \
-         backlog    blocked  needs blueprint\n  \
-         tasks      blocked  needs blueprint\n"
+         backlog    blocked  needs blueprint\n"
     );
 }
 
@@ -733,11 +732,7 @@ fn composite_status_and_list_follow_the_written_files() {
     }
     sandbox.write(
         "nabu/tablets/demo/1-first/blueprint.md",
-        "# Blueprint\n\nReal content.\n",
-    );
-    sandbox.write(
-        "nabu/tablets/demo/1-first/tasks.md",
-        "# TODO\n\n- [x] 1.1 Done\n",
+        "# Blueprint\n\n## Contracts\n- [x] Done\n",
     );
     let mut report = String::new();
     for args in [&["status", "demo"][..], &["list"]] {
@@ -775,7 +770,11 @@ const FIRST_SLICE: &str = "todo-reminders/1-reminder-schedule";
 #[test]
 fn instructions_artifact_for_a_fixture_slice() {
     let sandbox = Sandbox::with_fixture("repo");
-    insta::assert_snapshot!(show(&sandbox.nabu(&["instructions", "tasks", FIRST_SLICE])));
+    insta::assert_snapshot!(show(&sandbox.nabu(&[
+        "instructions",
+        "blueprint",
+        FIRST_SLICE
+    ])));
 }
 
 #[test]
@@ -783,7 +782,7 @@ fn instructions_artifact_serves_context_and_rules_from_every_layer() {
     let sandbox = Sandbox::with_fixture("repo");
     sandbox.write_global(
         "config.toml",
-        "context = \"\\n\\nglobal context\\n\"\n[rules]\nblueprint = [\"global rule\"]\ntasks = [\"other artifact\"]\n",
+        "context = \"\\n\\nglobal context\\n\"\n[rules]\nblueprint = [\"global rule\"]\nbacklog = [\"other artifact\"]\n",
     );
     sandbox.write(
         "nabu/config.toml",
@@ -805,7 +804,7 @@ fn instructions_artifact_blocked_still_prints() {
     );
     insta::assert_snapshot!(show(&sandbox.nabu(&[
         "instructions",
-        "tasks",
+        "backlog",
         &format!("{STACKED}/snooze")
     ])));
 }
@@ -814,8 +813,8 @@ fn instructions_artifact_blocked_still_prints() {
 fn instructions_build_lists_pending_tasks() {
     let sandbox = Sandbox::with_fixture("repo");
     sandbox.write(
-        "nabu/tablets/todo-reminders/1-reminder-schedule/tasks.md",
-        "# TODO\n\n## 1. Build\n- [x] 1.1 Done\n- [ ] 1.2 Open\n  - [ ] 1.3 Nested open\n\n## 2. Gate\n- [ ] 2.1 Verify\n",
+        "nabu/tablets/todo-reminders/1-reminder-schedule/blueprint.md",
+        "# Blueprint\n\n## Contracts\n- [x] Done\n- [ ] Open\n  - [ ] Nested open\n\n## Completion gates\n- [ ] Verify\n",
     );
     insta::assert_snapshot!(show(&sandbox.nabu(&["instructions", "build", FIRST_SLICE])));
 }
@@ -831,7 +830,7 @@ fn instructions_build_all_done() {
 }
 
 #[test]
-fn instructions_build_blocked_without_tasks_file() {
+fn instructions_build_blocked_without_blueprint() {
     let sandbox = Sandbox::with_fixture("repo");
     assert_eq!(
         sandbox.nabu(&["new", &format!("{STACKED}/snooze")]).status,
@@ -874,7 +873,7 @@ fn instructions_stacked_root_points_at_the_slices() {
     let sandbox = Sandbox::with_fixture("repo");
     insta::assert_snapshot!(assert_refused(
         &sandbox,
-        &["instructions", "tasks", STACKED]
+        &["instructions", "blueprint", STACKED]
     ));
 }
 
@@ -917,7 +916,7 @@ fn instructions_all_prompt_kinds_check_rules_keys() {
     let sandbox = Sandbox::with_fixture("repo");
     sandbox.write("nabu/config.toml", "[rules]\nghost = [\"x\"]\n");
     for args in [
-        &["instructions", "tasks", FIRST_SLICE][..],
+        &["instructions", "blueprint", FIRST_SLICE][..],
         &["instructions", "build", FIRST_SLICE],
         &["instructions", "stack", STACKED],
     ] {
@@ -947,7 +946,7 @@ fn schema_with_a_path_in_generates_is_refused_by_every_command() {
     for args in [
         &["new", "demo"][..],
         &["status", "42-empty-list-notice"],
-        &["instructions", "tasks", FIRST_SLICE],
+        &["instructions", "blueprint", FIRST_SLICE],
     ] {
         let shown = assert_refused(&sandbox, args);
         assert!(

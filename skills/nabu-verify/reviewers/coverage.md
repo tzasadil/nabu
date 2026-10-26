@@ -37,6 +37,7 @@ You are **coverage-agent**. Own test quality, requirement test coverage, documen
 ### TEST_GAPS
 
 - Spec and desc modes: each testable contract has a test that fails when the behavior breaks.
+- Spec mode: the test named in a ticked contract's `(proof: …)` exists and asserts that contract.
 - Judge by assertions, not titles.
 - A test that mocks the behavior a requirement names proves nothing.
 - A shared mock that omits the changed behavior blinds every test through it.
@@ -79,7 +80,7 @@ Changed and added code only.
 
 Spec mode only.
 
-- Compare items with the implementation, blueprint, and tasks.
+- Compare items with the implementation and the blueprint.
 - Delete done, obsolete, or duplicate items. Rewrite stale ones.
 - Leave valid items unchanged. Never add work.
 

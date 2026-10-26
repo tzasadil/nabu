@@ -105,7 +105,7 @@ Context:
 
 ## Phase 4: Sync artifacts
 
-Spec mode. Runs the completion gate's artifact-update task (new decisions, gotchas, deferred scope), which must come last.
+Spec mode. Runs last. The blueprint changes only where a decision or contract changed. A changed or new contract is ticked only with proof from a check this run executed, else it stays `- [ ]`. Build records never go into the blueprint.
 
 - Slice-local decisions and gotchas -> this tablet or slice's `blueprint.md`.
 - Deferred scope -> `backlog.md`.
@@ -117,7 +117,15 @@ Spec mode. Runs the completion gate's artifact-update task (new decisions, gotch
     jj squash -u --keep-emptied --from @ --to <stack-rev> nabu/tablets/<tablet>/stack.md
     jj diff -r <stack-rev> --summary
     ```
-- Unchecked ``Use skill `nabu-verify` `` task exists -> tick it.
+- Carry every entry into code. The blueprint and backlog are retired after implementation, so the code comment is the long-term home.
+  - Decision -> a why-comment at the code it governs. Gotcha -> a comment at the trap. Backlog entry -> a `TODO:` with upgrade path and revisit trigger at the nearest seam.
+  - Append the marker to the entry: `(code: <path>::<symbol>)`, repo-relative path plus a symbol or text the file holds. No place in code (a process decision, a feature not built) -> `(no code site: <why>)`. Never a comment only to satisfy the gate.
+  - Run until clean: `python3 <skill-dir>/scripts/check_markers.py <folder>`.
+- `## Completion gates`, only when every contract is ticked:
+  - Tick the ``Use skill `nabu-verify` `` box.
+  - Tick the backlog box after the backlog sync above.
+  - Tick the marker box after `check_markers.py` exits 0.
+  - A contract left `- [ ]` -> leave every gate open and hand off to `/nabu-build` for that contract.
 
 ## Output format
 
@@ -152,4 +160,4 @@ Otherwise offer all that apply:
 
 - Create backlog when `ASK` or `DEFERRED` needs it.
 - Use the `renaming` skill. Ignore backwards compatibility: no legacy customers for old names.
-- The blueprint can be incomplete or wrong. Expand it when the finding is real.
+- The blueprint can be incomplete or wrong. Expand it when the finding is real. A contract this adds follows the Phase 4 tick rule.

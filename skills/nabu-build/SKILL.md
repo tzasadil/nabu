@@ -1,6 +1,6 @@
 ---
 name: nabu-build
-description: Use when implementing or continuing tasks from a nabu tablet or one stack slice.
+description: Use when implementing or continuing the contracts of a nabu tablet or one stack slice.
 ---
 
 # Nabu Build
@@ -26,7 +26,7 @@ Run `nabu` and write artifacts from the repo root: its paths are root-relative.
    ```
 
    - Ensure you have read every path in `read:`.
-   - Blocked -> report the missing artifact. All tasks done -> skip to handoff.
+   - Blocked -> report the missing artifact. Every contract ticked -> skip to handoff.
    - Announce the target and `N/M` progress before implementation.
 3. **Delegate**
    - Run `/with-implementer` with mode:=`plan` and review:=`deferred`. Handoff to `/nabu-verify` handles the review.
@@ -34,5 +34,5 @@ Run `nabu` and write artifacts from the repo root: its paths are root-relative.
 
 ## Handoff
 
-- After all tasks finish, end this skill, then continue to `/nabu-verify`. No confirmation. Implementation is incomplete until reviewed.
+- After every contract is ticked, end this skill, then continue to `/nabu-verify`. `## Completion gates` belong to it. No confirmation. Implementation is incomplete until reviewed.
 - The next skill owns the final response and next steps. No implementation summary, no archive suggestion.

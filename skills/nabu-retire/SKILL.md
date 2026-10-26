@@ -21,13 +21,13 @@ Run `nabu` and write files from the repo root: its paths are root-relative.
    - Slice target (`<tablet>/<slice>`) -> name the tablet that would go and ask whether to retire it whole.
    - Announce the resolved set.
 2. **Check state.** `nabu status <tablet>` for each. Not `ready to archive` -> show what is open and ask before going on.
-3. **Carry decisions into code.** Read every `blueprint.md` of the tablet. For each User Decision, Agent Decision, and Gotcha, find the code comment that states it.
-   - Present and current -> nothing to do.
-   - Missing and still true -> propose a short why-comment at the code it governs.
-   - No longer true -> report it, no comment.
+3. **Check decisions in code.** Run `python3 <nabu-verify skill dir>/scripts/check_markers.py <folder>` for the tablet, or for every slice of a stack. Verify already wrote the markers.
+   - Clean -> nothing to do.
+   - An entry without a marker, or one whose marker no longer resolves -> propose a short why-comment at the code it governs, or `(no code site: <why>)`.
+   - An entry that is no longer true -> report it, no comment.
 4. **Settle the backlog.** Read the tablet's `backlog.md`, or every slice's `backlog.md` for a stack. Propose one disposition per item:
    - **move:** into a new tablet. Name it now, create it in step 6.
-   - **todo:** a `TODO:` comment at the code site with upgrade path and revisit trigger. Only for a known shortcut in shipped code.
+   - **todo:** stays as the `TODO:` comment its marker points to. Write one only when step 3 found it missing, and only for a known shortcut in shipped code.
    - **drop:** discarded. It survives only in history.
    - No `keep`: nothing stays in the tree.
 5. **Approve.** Ask once for the whole set: tablets to retire, proposed comments, and every item disposition. Retiring deletes the folders.

@@ -23,17 +23,17 @@ Drop or simplify: machinery, layers, scope, unverified premises.
 
 Add what is missing: tests, failure outcomes, recorded decisions.
 
-- Each contract has one test task at the boundary that owns it, and that test can fail: no gate that passes on empty input or reuses the assumption it checks. (L4)
+- Each contract is provable by one test at the boundary that owns it, and that test can fail: no gate that passes on empty input or reuses the assumption it checks. (L4)
 - Every data load names its failure outcome. A failed load never presents as empty or denied. (L5)
 - Batch work states its per-item failure behavior. One failed item never aborts or blocks the rest. (L6)
 - An `AGENTS.md` rule beats neighbouring code. A departure needs the user's approval, recorded in User Decisions. (L7)
 - Client list contracts tolerate version skew. One invalid item never blanks the whole view or drops stored data. (L8)
-- A change to an existing contract (removed or renamed field, route, or code, new failure mode) lists every consumer a repo-wide search finds: code, tests, fixtures, docs, and installed clients. Each gets a task or a recorded reason. A removal also names what it leaves unused and the behavior that stops. (L9)
+- A change to an existing contract (removed or renamed field, route, or code, new failure mode) lists every consumer a repo-wide search finds: code, tests, fixtures, docs, and installed clients. Each gets a contract or a recorded reason. A removal also names what it leaves unused and the behavior that stops. (L9)
 - Every migration states its rollback intent. One that drops or rewrites live data also states its deploy order against the running code. (L12)
 - A change that widens who can read data (public route, wider role, deleted content kept) records the exposure in User Decisions, approved by the user. (L13)
 - Each requirement in the source (issue, stack, user request) maps to the design as written. Dropping, merging, adding, or reinterpreting one needs the user's approval, recorded in User Decisions. (L14)
-- Every path and command in tasks resolves in the repo and runs as written from a named working directory. (L15)
-- A final blueprint holds no undecided choice. Ask the user, then record the answer in User Decisions. Agent Decisions holds only choices the agent made alone. A premise still marked `UNCERTAIN` goes in Gotchas with the task that settles it. (L16)
+- Every path a contract names resolves in the repo, or the contract creates it. (L15)
+- A final blueprint holds no undecided choice. Ask the user, then record the answer in User Decisions. Agent Decisions holds only choices the agent made alone. A premise still marked `UNCERTAIN` goes in Gotchas with the contract or check that settles it. (L16)
 - A new concern gets its own states, names, and copy. Reusing a state or term built for another concern inherits that concern's effects and meaning. (L20)
 - Every deliberate skip, swallow, or fail-open path leaves an operator signal (log or audit). One that changes what the user sees also shows them a notice. (L21)
 - Every state a flow enters on the way (running, syncing, pending, a held slot) names how it ends on failure, timeout, or crash. A permanent failure never loops on retry. The recovery mechanism may wait in backlog. (L22)

@@ -29,13 +29,17 @@ Today the API process runs the sync loop on a timer when `SYNC_IN_PROCESS=true`.
 
 ## Contracts
 
-- With both vars unset the worker runs 2 passes at a time with batch size 100.
-- The API process never calls `runSyncPass()`.
-- Enqueueing the same list twice before a pass starts yields one pass.
-- A failed pass retries at most 3 times, then lands in the dead-letter queue.
-- Unsupported non-empty values for either var fail at startup.
-- `SYNC_IN_PROCESS` has no effect and logs a warning when set.
-- Existing sync results stay the same: same items pushed, same conflict rules.
+- [x] With both vars unset the worker runs 2 passes at a time with batch size 100.
+- [x] The API process never calls `runSyncPass()`.
+- [x] Enqueueing the same list twice before a pass starts yields one pass.
+- [x] A failed pass retries at most 3 times, then lands in the dead-letter queue.
+- [x] Unsupported non-empty values for either var fail at startup.
+- [x] `SYNC_IN_PROCESS` has no effect and logs a warning when set.
+- [x] Existing sync results stay the same: same items pushed, same conflict rules.
+
+## Completion gates
+- [x] Use skill `nabu-verify` and follow verbatim. Cannot be skipped or made up.
+- [x] Fill backlog.md with follow up work. Remove already fixed.
 
 ## Out of scope
 

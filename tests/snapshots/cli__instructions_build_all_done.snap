@@ -5,17 +5,19 @@ expression: "show(&sandbox.nabu(&[\"instructions\", \"build\", \"todo-reminders/
 exit 0
 build: todo-reminders/2-reminder-delivery
 state: all done
-progress: 28/28 tasks
-requires: tasks (done)
-tracks: nabu/tablets/todo-reminders/2-reminder-delivery/tasks.md
-read: nabu/tablets/todo-reminders/2-reminder-delivery/blueprint.md, nabu/tablets/todo-reminders/2-reminder-delivery/tasks.md, nabu/tablets/todo-reminders/stack.md
+progress: 6/6 tasks
+requires: blueprint (done)
+tracks: nabu/tablets/todo-reminders/2-reminder-delivery/blueprint.md
+read: nabu/tablets/todo-reminders/2-reminder-delivery/blueprint.md, nabu/tablets/todo-reminders/stack.md
 
 <instruction>
-Read context files, work through pending tasks, mark complete when the respective task is done but not before.
+Derive your own work steps from the unticked `## Contracts` lines. Work in any order the code needs.
+
+Tick a contract only when a test or check you ran proves it, and append the proof to its line: `(proof: <test file or command>)`. A contract you could only check by hand or by eye: tick it and append `Not checked: <what>, <why>.` instead. Never reword a contract to make it pass. A contract that cannot hold as written -> stop and ask the user.
+
+Run `## Completion gates` last, in order, only after every contract is ticked.
+
+After build, the blueprint changes only where implementation changed a decision or contract. A changed ticked contract goes back to `- [ ]` and needs fresh proof. Build records (what ran, how the code is structured) never go into the blueprint: the code and the run already show them. Follow-up work goes into `backlog.md`, which is never tracked.
 
 Pause if you hit blockers or need clarification. Ask the user.
-
-TODO sections MUST be executed in order. Only move to the next section when the current section is fully complete and marked as such.
-
-Optional `backlog.md` is **not** tracked by checkbox progress here; do not use `- [ ]` in optional backlog sections of `tasks.md` if you want build progress to stay aligned with sections 1–4 only.
 </instruction>

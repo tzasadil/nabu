@@ -1,0 +1,23 @@
+---
+source: tests/cli.rs
+expression: "show(&sandbox.nabu(&[\"instructions\", \"build\", \"todo-reminders/snooze\"]))"
+---
+exit 0
+build: todo-reminders/4-snooze
+state: blocked
+progress: 0/0 tasks
+requires: blueprint (missing)
+tracks: nabu/tablets/todo-reminders/4-snooze/blueprint.md
+read: nabu/tablets/todo-reminders/stack.md
+
+<instruction>
+Derive your own work steps from the unticked `## Contracts` lines. Work in any order the code needs.
+
+Tick a contract only when a test or check you ran proves it, and append the proof to its line: `(proof: <test file or command>)`. A contract you could only check by hand or by eye: tick it and append `Not checked: <what>, <why>.` instead. Never reword a contract to make it pass. A contract that cannot hold as written -> stop and ask the user.
+
+Run `## Completion gates` last, in order, only after every contract is ticked.
+
+After build, the blueprint changes only where implementation changed a decision or contract. A changed ticked contract goes back to `- [ ]` and needs fresh proof. Build records (what ran, how the code is structured) never go into the blueprint: the code and the run already show them. Follow-up work goes into `backlog.md`, which is never tracked.
+
+Pause if you hit blockers or need clarification. Ask the user.
+</instruction>

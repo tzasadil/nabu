@@ -22,11 +22,15 @@ The list page renders blank when a list has no items, so users think the app is 
 
 ## Contracts
 
-- A list with zero items MUST show the `No todos` notice instead of a blank page.
-- A list with items MUST render as before.
-- The notice MUST NOT show while the fetch is in progress.
-- A failed fetch MUST behave as before.
-- No new API field, route, or error code.
+- [x] A list with zero items MUST show the `No todos` notice instead of a blank page.
+- [x] A list with items MUST render as before.
+- [x] The notice MUST NOT show while the fetch is in progress.
+- [x] A failed fetch MUST behave as before.
+- [x] No new API field, route, or error code.
+
+## Completion gates
+- [x] Use skill `nabu-verify` and follow verbatim. Cannot be skipped or made up.
+- [x] Fill backlog.md with follow up work. Remove already fixed.
 
 ## Out of scope
 

@@ -29,6 +29,17 @@
 5. Build `ReminderResponseDto` → return 201
 6. `GET` → list pending reminders for the todo or 404
 
+## Contracts
+
+- [x] `POST` with a future time returns 201 and a pending reminder. A past time or an unknown zone returns 400.
+- [x] `PATCH` on a claimed reminder returns 409.
+- [x] `DELETE` cancels the reminder, and `GET` no longer lists it.
+- [x] Deleting the todo cancels its pending reminders.
+
+## Completion gates
+- [x] Use skill `nabu-verify` and follow verbatim. Cannot be skipped or made up.
+- [x] Fill backlog.md with follow up work. Remove already fixed.
+
 ## Boundaries
 
 - **In scope:** Reminder API service, controller, DTOs/Zod, snooze, cancel, cascade on todo delete, composite tests (create, past time, bad zone, snooze, cancel, viewer access, test send).

@@ -14,7 +14,7 @@ Critique one proposed tablet or slice, resolve verified findings, leave its arti
 ## Sources of truth
 
 - Resolve artifact paths from the `write:` and `read:` lines of `nabu instructions` (`nabu status` prints none).
-- Conflict precedence: user requirement, `blueprint.md` contracts, then `tasks.md`.
+- Conflict precedence: user requirement, then `blueprint.md` contracts.
 - `backlog.md` is non-normative. Deferred work cannot silently rewrite contracts.
 
 ## Reviewer contract
@@ -29,15 +29,15 @@ Critique one proposed tablet or slice, resolve verified findings, leave its arti
 
 ## Phase 0: Bundle check
 
-Reviewers spent findings on task paths, commands, and `UNCERTAIN` placement a script can see (L15, L16). Run it first, fix every error, rerun until clean:
+Reviewers spent findings on paths, stray checkboxes, and `UNCERTAIN` placement a script can see (L15, L16). Run it first, fix every error, rerun until clean:
 
 ```bash
-# use to catch unresolved task paths, commands without a working directory, dead jj IDs, misplaced UNCERTAIN
+# use to catch unresolved contract paths, stray or placeholder checkboxes, dead jj IDs, misplaced UNCERTAIN
 python3 {skillRoot}/scripts/check_bundle.py <folder>
 ```
 
-- Exit 2 = wrong folder or no `tasks.md`. Build `tasks.md` or pass the slice folder, then rerun.
-- A path a task creates passes when its line says "new", "add", or "create" and the parent directory exists. Any other unresolved path is a typo or a stale premise.
+- Exit 2 = wrong folder or no `blueprint.md`. Build `blueprint.md` or pass the slice folder, then rerun.
+- A missing path in an existing folder is a warning: a contract may name a file the build creates. Confirm it is new, else fix the typo. A missing folder is an error: a typo or a stale premise.
 
 ## Phase 1: Artifact critique
 
@@ -58,8 +58,8 @@ python3 {skillRoot}/scripts/check_bundle.py <folder>
    - **REJECT:** evidence proves the finding wrong. Leave artifacts unchanged.
    - **FIX:** smallest coherent artifact edit. Unobserved speculative concern -> backlog only.
    - **ASK:** product intent is missing. Default here when even slightly unsure. Ask one answerable question with the `asking-question` skill. Leave that finding unchanged.
-3. Behavioral fixes: update blueprint contracts and decisions before `tasks.md`. Blueprint is not a requirements dump. Tasks are not a design doc.
-4. Re-read the bundle for contract, flow, task, and terminology consistency.
+3. Behavioral fixes: update blueprint contracts and decisions. A changed ticked contract goes back to `- [ ]`. Blueprint is not a requirements dump and not a step list.
+4. Re-read the bundle for contract, flow, and terminology consistency.
 5. The Phase 0 bundle check. Fix and rerun until clean, or report a tool/schema blocker.
 
 ## Phase 3: Opponent critique

@@ -21,6 +21,17 @@
 5. Success → `sent`; transient error → retry; permanent error → `failed`
 6. Update the reminder row
 
+## Contracts
+
+- [x] A push user gets one push and the reminder becomes `sent`.
+- [x] A user with no channel gets `failed` with reason `no_channel`.
+- [x] A provider outage puts the reminder back to `pending`.
+- [x] Retries reuse the same provider idempotency key.
+
+## Completion gates
+- [x] Use skill `nabu-verify` and follow verbatim. Cannot be skipped or made up.
+- [x] Fill backlog.md with follow up work. Remove already fixed.
+
 ## Boundaries
 
 - **In scope:** `ReminderDeliveryService`, `PushChannel`, `EmailChannel`, message rendering, retry rule, token cleanup, composite tests with fake providers.

@@ -34,19 +34,21 @@ When `stack.md` is supplied, check the current slice against it:
 
 ### Bundle coherence
 
-- Blueprint contract without an objective implementation or verification task. Task without a blueprint contract.
+- Blueprint contract without an objective proof (one test or check that can fail).
 - Duplicate requirements, and scope that diverges from user intent.
 - Blueprint decisions too vague to guide work, or locked to needless code-level detail.
+- A decision that changes observable behavior with no contract that proves it. Contracts are the only tracked checklist, so such a decision never gets built or verified.
 - Terminology differences only when they alter scope, traceability, or behavior.
 
 ### Executability
 
-- Task without a completion gate.
-- Boundary behavior without a test task. Test tasks that pin implementation details instead of boundary behavior.
+- Blueprint without `## Completion gates`.
+- Contract that no single test or check can prove, or that names implementation steps instead of an outcome.
+- Boundary behavior with no contract.
 
 ### Substantive gaps
 
-- Unresolved placeholders, open risks without tasks, and contradictory success or failure contracts.
+- Unresolved placeholders, open risks with no contract or Gotcha that settles them, and contradictory success or failure contracts.
 - Missing ownership or failure propagation at component or system handoffs.
 - Performance or scale claims without measurable budgets.
 - Persistent-state changes without safe migration and rollback intent.

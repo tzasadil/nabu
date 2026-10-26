@@ -1,5 +1,5 @@
 name = "specless"
-description = "workflow focused on long term information keeping; blueprint → tasks"
+description = "nabu's default workflow; the blueprint's contracts are the checklist"
 stack = "stack.md"
 
 [[artifacts]]
@@ -9,6 +9,15 @@ description = """
 Implementation-facing structure and integration map for the tablet — build/structure, technical details, and lasting decisions. Omit exact implementation details (eg. code snippets). Enough technical details to implement without prescribing the code.
 """
 template = "blueprint.md"
+instruction = """
+Contracts are the build checklist. Write each must-hold outcome as one `- [ ]` line under `## Contracts`: observable, provable by one test or check, no implementation steps. The implementer derives the work from them.
+
+Keep the `## Completion gates` lines with the template wording. Add a gate only for work that must run after every contract holds.
+
+Checkboxes go only under `## Contracts` and `## Completion gates`. Every checkbox in this file counts as progress, so a box anywhere else becomes a stray task.
+
+Any <!-- comment --> in the template file shouldn't be copy-pasted into the file.
+"""
 requires = []
 
 [[artifacts]]
@@ -27,37 +36,17 @@ All deferred items live **here in the local `backlog.md`**.
 """
 requires = ["blueprint"]
 
-[[artifacts]]
-id = "tasks"
-generates = "tasks.md"
-description = "Compact checklist with completion gates and artifact sync"
-template = "tasks.md"
-instruction = """
-Section 'completion gate' is mandatory to be included after implementation and with the wording in the template (but additional todo items can be to it).
-
-Implementation/verification types of tasks must sit before 'completion gates', but don't need to follow the template structure exactly. E.g., one can split it into multiple tasks sections if suitable. Extend with concrete work items instead of what's in the template.
-
-- impl along with verification (tests, linting, build, etc.). -> completion gate that checks the work and enforces the blueprint and good coding. Must be run automatically after impl. -> artifacts update ('post work cleanup ensuring tablet is ready for archive'). Must be run only after everything else is done. The blueprint changes only where implementation changed a decision or contract. Build records (what ran, how the code is structured) never go into the blueprint: the code and the run already show them. Follow-up work goes into the backlog.
-
-Point, never restate. A task holds what the blueprint lacks: file paths, commands, order, and gates. For what to build, it names the blueprint section it implements (for example `Decisions: Producer seam` or `Contracts 3-5`) instead of repeating its rules, values, or `TODO:` text. A test task names its test file and the contracts it covers.
-
-Additional sections may be added at will, but they must abide by the intentions above.
-
-Use `- [ ]` checkboxes throughout the file;
-
-Any <!-- comment --> in the template file shouldn't be copy-pasted into the file.
-"""
-requires = ["blueprint"]
-
 [build]
-requires = ["tasks"]
-tracks = "tasks.md"
+requires = ["blueprint"]
+tracks = "blueprint.md"
 instruction = """
-Read context files, work through pending tasks, mark complete when the respective task is done but not before.
+Derive your own work steps from the unticked `## Contracts` lines. Work in any order the code needs.
+
+Tick a contract only when a test or check you ran proves it, and append the proof to its line: `(proof: <test file or command>)`. A contract you could only check by hand or by eye: tick it and append `Not checked: <what>, <why>.` instead. Never reword a contract to make it pass. A contract that cannot hold as written -> stop and ask the user.
+
+Run `## Completion gates` last, in order, only after every contract is ticked.
+
+After build, the blueprint changes only where implementation changed a decision or contract. A changed ticked contract goes back to `- [ ]` and needs fresh proof. Build records (what ran, how the code is structured) never go into the blueprint: the code and the run already show them. Follow-up work goes into `backlog.md`, which is never tracked.
 
 Pause if you hit blockers or need clarification. Ask the user.
-
-TODO sections MUST be executed in order. Only move to the next section when the current section is fully complete and marked as such.
-
-Optional `backlog.md` is **not** tracked by checkbox progress here; do not use `- [ ]` in optional backlog sections of `tasks.md` if you want build progress to stay aligned with sections 1–4 only.
 """

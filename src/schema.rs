@@ -100,7 +100,7 @@ fn check_graph(
                     "{path}: invalid `generates` value \"{}\" of artifact \"{}\"",
                     artifact.generates, artifact.id
                 ),
-                format!("set generates to a plain file name such as \"tasks.md\" in {path}"),
+                format!("set generates to a plain file name such as \"blueprint.md\" in {path}"),
             ));
         }
         if !ids.insert(artifact.id.as_str()) {
@@ -278,10 +278,9 @@ tracks = "tasks.md"
             .iter()
             .map(|a| a.id.as_str())
             .collect();
-        assert_eq!(ids, ["blueprint", "backlog", "tasks"]);
-        let tasks = &resolved.schema.artifacts[2];
-        assert_eq!(tasks.requires, ["blueprint"]);
-        assert_eq!(resolved.schema.build.tracks, "tasks.md");
+        assert_eq!(ids, ["blueprint", "backlog"]);
+        assert_eq!(resolved.schema.build.requires, ["blueprint"]);
+        assert_eq!(resolved.schema.build.tracks, "blueprint.md");
         assert_eq!(resolved.path, "defaults/schemas/specless/schema.toml");
         assert!(resolved.stack.unwrap().text.starts_with("# Stack:"));
     }
@@ -302,9 +301,9 @@ tracks = "tasks.md"
         );
         assert!(
             layers
-                .template("specless", "tasks.md")
+                .template("specless", "backlog.md")
                 .unwrap()
-                .starts_with("# TODO")
+                .contains("Deferred scope items")
         );
     }
 
