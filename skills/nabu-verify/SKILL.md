@@ -91,7 +91,7 @@ Context:
 3. **For every finding**
    - **REJECT:** Existing behavior is correct. Cite the disproving file and symbol. Not for "out of scope."
    - **FIX:** Complete fix, update affected contracts or docs, add focused tests. Fix needs a product guess -> `ASK`, not a partial fix.
-   - **ASK:** Product intent is required. Ask one answerable question, record it in backlog, leave code and normative artifacts unchanged. Missing product intent is never `DEFERRED` or `REJECT`.
+   - **ASK:** Product intent is required. Ask one answerable question with the `asking-question` skill, record it in backlog, leave code and normative artifacts unchanged. Missing product intent is never `DEFERRED` or `REJECT`.
    - **DEFERRED:** Valid work belongs later without new input. State why and record it in backlog. Not for laziness, style, or "a test file is a lot of work."
 4. **Additions and removals**
    - Removes unused complexity: proven -> `FIX`. Guess -> `ASK`.

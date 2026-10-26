@@ -57,7 +57,7 @@ python3 {skillRoot}/scripts/check_bundle.py <folder>
 2. Parse each `<finding>`. One internal disposition:
    - **REJECT:** evidence proves the finding wrong. Leave artifacts unchanged.
    - **FIX:** smallest coherent artifact edit. Unobserved speculative concern -> backlog only.
-   - **ASK:** product intent is missing. Default here when even slightly unsure. Ask one answerable question. Leave that finding unchanged.
+   - **ASK:** product intent is missing. Default here when even slightly unsure. Ask one answerable question with the `asking-question` skill. Leave that finding unchanged.
 3. Behavioral fixes: update blueprint contracts and decisions before `tasks.md`. Blueprint is not a requirements dump. Tasks are not a design doc.
 4. Re-read the bundle for contract, flow, task, and terminology consistency.
 5. The Phase 0 bundle check. Fix and rerun until clean, or report a tool/schema blocker.

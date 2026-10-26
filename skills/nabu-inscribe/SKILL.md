@@ -32,6 +32,7 @@ Run `nabu` and write artifacts from the repo root: its paths are root-relative. 
    - relentlessly ask until every material ambiguity is resolved. For each big decision, offer two or three viable approaches and mark one as recommended. `Defaults` in `learned-rules.md` settle recurring questions.
    - Ask only for material product decisions the artifacts must encode: purpose, constraints, success, and contract-shaping choices. Make routine implementation decisions yourself.
    - An unambiguous or already approved request needs no questions.
+   - Phrase every question with the `asking-question` skill.
 
 5. **Build artifacts**
    - Build order: `nabu status <target>`
