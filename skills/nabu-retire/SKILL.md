@@ -23,7 +23,8 @@ Run `nabu` and write files from the repo root: its paths are root-relative.
 2. **Check state.** `nabu status <tablet>` for each. Not `ready to archive` -> show what is open and ask before going on.
 3. **Check decisions in code.** Run `python3 <nabu-verify skill dir>/scripts/check_markers.py <folder>` for the tablet, or for every slice of a stack. Verify already wrote the markers.
    - Clean -> nothing to do.
-   - An entry without a marker, or one whose marker no longer resolves -> propose a short why-comment at the code it governs, or `(no code site: <why>)`.
+   - An entry without a marker, or one whose marker no longer resolves -> propose a short comment with its tag (`DECISION:`, `GOTCHA:`, `TODO:`, `ASK:`) at the code it governs, or `[[none: <why>]]`.
+   - A contract whose proof no longer resolves -> report it: the test that guarded it is gone.
    - An entry that is no longer true -> report it, no comment.
 4. **Settle deferred work.** Read `## Out of scope` of every `blueprint.md` of the tablet. Propose one disposition per deferred item (plain boundary lines need none):
    - **keep:** stays as the `TODO:` comment its marker points to. Write one only when step 3 found it missing, and only for a known shortcut in shipped code.

@@ -16,7 +16,7 @@ Keep the `## Completion gates` lines with the template wording. Add a gate only 
 
 Checkboxes go only under `## Contracts` and `## Completion gates`. Every checkbox in this file counts as progress, so a box anywhere else becomes a stray task.
 
-`## Out of scope` is not a contract. One line per item: where this change stops, or work deferred to later. Findings from review or implementation that must not widen scope go here too. After implementation each line carries `(code: <path>::<symbol>)`, pointing at the `TODO:` comment that holds why it was deferred, the upgrade path, and the revisit trigger. A deferred line with no place in code carries `(no code site: <why>)` and its revisit trigger on the line itself. A plain boundary line carries `(no code site: boundary)`.
+`## Out of scope` is not a contract. One line per item: where this change stops, or work deferred to later. Findings from review or implementation that must not widen scope go here too. After implementation each line carries `[[<path>::<symbol>]]`, pointing at the `TODO:` comment (`ASK:` for an open product question) that holds why it was deferred, the upgrade path, and the revisit trigger. A deferred line with no place in code carries `[[none: <why>]]` and its revisit trigger on the line itself. A plain boundary line carries `[[none: boundary]]`.
 
 Any <!-- comment --> in the template file shouldn't be copy-pasted into the file.
 """
@@ -28,7 +28,7 @@ tracks = "blueprint.md"
 instruction = """
 Derive your own work steps from the unticked `## Contracts` lines. Work in any order the code needs.
 
-Tick a contract only when a test or check you ran proves it, and append the proof to its line: `(proof: <test file or command>)`. A contract you could only check by hand or by eye: tick it and append `Not checked: <what>, <why>.` instead. Never reword a contract to make it pass. A contract that cannot hold as written -> stop and ask the user.
+Tick a contract only when a test or check you ran proves it, and append the proof to its line: `(proof: [[<test path>::<test name>]])` for a test, ``(proof: `<command>`)`` for any other check. A contract you could only check by hand or by eye: tick it and append `Not checked: <what>, <why>.` instead. Never reword a contract to make it pass. A contract that cannot hold as written -> stop and ask the user.
 
 Run `## Completion gates` last, in order, only after every contract is ticked.
 

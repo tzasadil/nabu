@@ -118,9 +118,9 @@ Spec mode. Runs last. The blueprint changes only where a decision or contract ch
     jj diff -r <stack-rev> --summary
     ```
 - Carry every entry into code. The blueprint is retired after implementation, so the code comment is the long-term home. The implementer wrote most comments already: fill only the gaps.
-  - Decision -> a why-comment at the code it governs. Gotcha -> a comment at the trap. Deferred `## Out of scope` item -> a `TODO:` at the nearest seam with why it was deferred, the upgrade path, and the revisit trigger. The line itself stays one line.
-  - Append the marker to the entry: `(code: <path>::<symbol>)`, repo-relative path plus a symbol or text the file holds. No place in code -> `(no code site: <why>)`: a process decision, a feature not built (put its revisit trigger on the line), or a plain boundary (`(no code site: boundary)`, no trigger). Never a comment only to satisfy the gate.
-  - Run until clean: `python3 <skill-dir>/scripts/check_markers.py <folder>`.
+  - Decision -> a `DECISION:` comment at the code it governs. Gotcha -> a `GOTCHA:` comment at the trap. Deferred `## Out of scope` item -> a `TODO:` at the nearest seam with why it was deferred, the upgrade path, and the revisit trigger. Open product question -> an `ASK:` comment the same way. The line itself stays one line.
+  - Append the marker to the entry: `[[<path>::<symbol>]]`, repo-relative path plus a symbol or text on or just below the tagged comment. Several sites -> several links. No place in code -> `[[none: <why>]]`: a process decision, a feature not built (put its revisit trigger on the line), or a plain boundary (`[[none: boundary]]`, no trigger). Never a comment only to satisfy the gate.
+  - Run until clean: `python3 <skill-dir>/scripts/check_markers.py <folder>`. It also checks ticked contract proofs. A proof link that does not resolve -> point it at the test that proves the contract, else set the contract back to `- [ ]`.
 - `## Completion gates`, only when every contract is ticked:
   - Tick the ``Use skill `nabu-verify` `` box.
   - Tick the `## Out of scope` box after the deferred-scope sync above.

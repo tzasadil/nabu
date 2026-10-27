@@ -13,7 +13,7 @@ read: nabu/tablets/todo-reminders/stack.md
 <instruction>
 Derive your own work steps from the unticked `## Contracts` lines. Work in any order the code needs.
 
-Tick a contract only when a test or check you ran proves it, and append the proof to its line: `(proof: <test file or command>)`. A contract you could only check by hand or by eye: tick it and append `Not checked: <what>, <why>.` instead. Never reword a contract to make it pass. A contract that cannot hold as written -> stop and ask the user.
+Tick a contract only when a test or check you ran proves it, and append the proof to its line: `(proof: [[<test path>::<test name>]])` for a test, ``(proof: `<command>`)`` for any other check. A contract you could only check by hand or by eye: tick it and append `Not checked: <what>, <why>.` instead. Never reword a contract to make it pass. A contract that cannot hold as written -> stop and ask the user.
 
 Run `## Completion gates` last, in order, only after every contract is ticked.
 

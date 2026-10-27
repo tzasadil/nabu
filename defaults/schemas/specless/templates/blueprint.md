@@ -28,7 +28,7 @@
 
 - [ ] Use skill `nabu-verify` and follow verbatim. Cannot be skipped or made up.
 - [ ] `## Out of scope` holds the follow-up work. Items already done are removed.
-- [ ] Every decision, gotcha, and Out of scope item carries `(code: <path>::<symbol>)` or `(no code site: <why>)`, and the `nabu-verify` marker check passes.
+- [ ] Every decision, gotcha, and Out of scope item carries `[[<path>::<symbol>]]` or `[[none: <why>]]`, and the `nabu-verify` marker check passes.
 
 ## Out of scope
 

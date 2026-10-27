@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Code-marker check for one nabu folder (a plain tablet or one slice), run by verify before it ticks the marker gate.
+"""Code-marker and proof check for one nabu folder (a plain tablet or one slice), run by verify before it ticks the marker gate.
 
 Why: a blueprint is retired after implementation, so every decision, gotcha, and Out of
-scope item must live on in a code comment. Each entry names where:
-`(code: <path>::<symbol>)`, or `(no code site: <why>)` for an entry with no place in code
-(a process decision, a feature not built yet, a plain boundary: `(no code site: boundary)`). A marker that points at a missing file or
-symbol is the same as no marker, so the gate cannot be ticked on trust.
+scope item must live on in a code comment. Each entry names where with a wiki link:
+`[[<path>::<symbol>]]`, or `[[none: <why>]]` for an entry with no place in code
+(a process decision, a feature not built yet, a plain boundary: `[[none: boundary]]`). The comment carries the tag of
+its kind (`DECISION:`, `GOTCHA:`, `TODO:`, `ASK:`) next to the cited symbol => `rg 'DECISION:'`
+lists a repo's lasting decisions after the blueprints are gone. A ticked contract carries
+`(proof: [[<test path>::<test name>]])`, `` (proof: `<command>`) ``, or `Not checked: <what>, <why>.`
+A link that points at a missing file, symbol, or tag is the same as no link => no gate is ticked on trust.
 
 Usage: check_markers.py <folder>
 Exit 1 when any error is printed, 2 when the folder has no blueprint.md.
@@ -18,11 +21,23 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-CODE_RE = re.compile(r"\(code: ([^)]+)\)")
-NO_SITE_RE = re.compile(r"\(no code site: [^)]*\S[^)]*\)")
+LINK_RE = re.compile(r"\[\[([^\]]+)\]\]")
+NO_SITE = "none:"
 # Template comments hold example text, not entries.
 COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
-BLUEPRINT_SECTIONS = ("decisions", "agent decisions", "user decisions", "gotchas", "out of scope")
+# Section heading prefix -> tags its code comment may carry.
+SECTION_TAGS = {
+    "decisions": ("DECISION:",),
+    "agent decisions": ("DECISION:",),
+    "user decisions": ("DECISION:",),
+    "gotchas": ("GOTCHA:",),
+    "out of scope": ("TODO:", "ASK:"),
+    # A proof cites a test, which needs no tag.
+    "contracts": (),
+}
+BLUEPRINT_SECTIONS = tuple(SECTION_TAGS)
+# A tagged comment sits on or just above the code it explains.
+TAG_LINES_ABOVE, TAG_LINES_BELOW = 15, 3
 
 
 @dataclass(frozen=True)
@@ -30,6 +45,7 @@ class Entry:
     file: str
     line: int
     text: str
+    tags: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -45,7 +61,7 @@ def blank_comments(text: str) -> str:
 
 
 def blueprint_entries(text: str) -> list[Entry]:
-    """Top-level bullets, with their continuation lines, under the decision, gotcha, and Out of scope sections."""
+    """Top-level bullets, with their continuation lines, under the decision, gotcha, and Out of scope sections, plus ticked contracts."""
     entries, heading, current = [], "", None
     for n, line in enumerate(blank_comments(text).splitlines(), 1):
         if line.startswith("## "):
@@ -53,35 +69,71 @@ def blueprint_entries(text: str) -> list[Entry]:
             continue
         if not heading.startswith(BLUEPRINT_SECTIONS):
             continue
-        if line.startswith(("- ", "* ", "+ ")):
-            current = [n, line]
+        if heading.startswith("contracts") and line.startswith(("- [ ]", "* [ ]", "+ [ ]")):
+            current = None
+        elif line.startswith(("- ", "* ", "+ ")):
+            current = [n, SECTION_TAGS[next(k for k in SECTION_TAGS if heading.startswith(k))], line]
             entries.append(current)
         elif current and line.strip():
             current.append(line)
         elif not line.strip():
             current = None
-    return [Entry("blueprint.md", e[0], "\n".join(e[1:])) for e in entries]
+    return [Entry("blueprint.md", e[0], "\n".join(e[2:]), e[1]) for e in entries]
 
 
 def check_entry(entry: Entry, root: Path) -> list[Issue]:
-    refs = [ref.strip() for group in CODE_RE.findall(entry.text) for ref in group.split(",")]
-    if not refs:
-        if NO_SITE_RE.search(entry.text):
-            return []
-        return [Issue(entry.file, entry.line, "no `(code: <path>::<symbol>)` or `(no code site: <why>)` marker")]
+    return check_marker(entry, root) if entry.tags else check_proof(entry, root)
+
+
+def check_marker(entry: Entry, root: Path) -> list[Issue]:
+    links = LINK_RE.findall(entry.text)
+    if not links:
+        return [Issue(entry.file, entry.line, "no `[[<path>::<symbol>]]` or `[[none: <why>]]` marker")]
     issues = []
-    for ref in refs:
-        path, sep, symbol = ref.partition("::")
-        path, symbol = path.strip().strip("`"), symbol.strip().strip("`")
-        if not sep or not path or not symbol:
-            issues.append(Issue(entry.file, entry.line, f"marker is not `<path>::<symbol>`: `{ref}`"))
+    for link in links:
+        link = link.strip()
+        if link.startswith(NO_SITE):
+            if not link[len(NO_SITE):].strip():
+                issues.append(Issue(entry.file, entry.line, "`[[none: <why>]]` needs a why"))
             continue
-        target = root / path
-        if not target.is_file():
-            issues.append(Issue(entry.file, entry.line, f"marker path does not exist: `{path}`"))
-        elif symbol not in target.read_text(errors="replace"):
-            issues.append(Issue(entry.file, entry.line, f"symbol `{symbol}` not found in `{path}`"))
+        issues += check_link(entry, root, link)
     return issues
+
+
+def check_proof(entry: Entry, root: Path) -> list[Issue]:
+    if "Not checked:" in entry.text:
+        return []
+    _, sep, proof = entry.text.partition("(proof:")
+    if not sep:
+        return [Issue(entry.file, entry.line, "ticked contract has no `(proof: …)` or `Not checked: <what>, <why>.`")]
+    links = LINK_RE.findall(proof)
+    if not links and "`" not in proof:
+        return [Issue(entry.file, entry.line, "proof names no `[[<test path>::<test name>]]` or `` `<command>` ``")]
+    return [issue for link in links for issue in check_link(entry, root, link.strip())]
+
+
+def check_link(entry: Entry, root: Path, link: str) -> list[Issue]:
+    """`<path>::<symbol>` exists, and for a marker the comment next to it carries the entry's tag."""
+    path, sep, symbol = link.partition("::")
+    path, symbol = path.strip().strip("`"), symbol.strip().strip("`")
+    if not sep or not path or not symbol:
+        return [Issue(entry.file, entry.line, f"link is not `[[<path>::<symbol>]]`: `[[{link}]]`")]
+    target = root / path
+    if not target.is_file():
+        return [Issue(entry.file, entry.line, f"link path does not exist: `{path}`")]
+    lines = target.read_text(errors="replace").splitlines()
+    hits = [i for i, line in enumerate(lines) if symbol in line]
+    if not hits:
+        return [Issue(entry.file, entry.line, f"symbol `{symbol}` not found in `{path}`")]
+    if entry.tags and not any(tagged(lines, i, entry.tags) for i in hits):
+        wanted = " or ".join(f"`{t}`" for t in entry.tags)
+        return [Issue(entry.file, entry.line, f"no {wanted} comment at `{symbol}` in `{path}`")]
+    return []
+
+
+def tagged(lines: list[str], hit: int, tags: tuple[str, ...]) -> bool:
+    window = lines[max(0, hit - TAG_LINES_ABOVE): hit + TAG_LINES_BELOW + 1]
+    return any(tag in line for line in window for tag in tags)
 
 
 def repo_root(folder: Path) -> Path:
