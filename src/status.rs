@@ -43,7 +43,7 @@ fn render(tablet: &TabletReport, only_folder: Option<&str>) -> String {
             stack_done,
             slices,
         } => {
-            let stack_state = if *stack_done { "done" } else { "ready" };
+            let stack_state = if *stack_done { "done" } else { TO_WRITE };
             let mut blocks = vec![format!(
                 "{}  stacked  {}  {label}\n{stack_file}  {stack_state}",
                 tablet.name, tablet.schema
@@ -65,6 +65,10 @@ fn render(tablet: &TabletReport, only_folder: Option<&str>) -> String {
     }
 }
 
+/// An artifact whose requirements are met but whose file is not written yet. "ready" read as
+/// "written" and sent agents to build a slice that had no blueprint.
+const TO_WRITE: &str = "to write";
+
 fn artifact_table(folder: &FolderReport, indent: &str) -> String {
     let rows: Vec<Row> = folder
         .artifacts
@@ -72,7 +76,7 @@ fn artifact_table(folder: &FolderReport, indent: &str) -> String {
         .map(|artifact| {
             Row::Cells(match &artifact.state {
                 ArtifactState::Done => vec![artifact.id.clone(), "done".into()],
-                ArtifactState::Ready => vec![artifact.id.clone(), "ready".into()],
+                ArtifactState::Ready => vec![artifact.id.clone(), TO_WRITE.into()],
                 ArtifactState::Blocked(needs) => vec![
                     artifact.id.clone(),
                     "blocked".into(),

@@ -31,6 +31,7 @@ When `stack.md` is supplied, check the current slice against it:
 ### Schema conformance
 
 - Structural violations only when they break correctness or traceability.
+- `[[…]]` markers and their code tags arrive in `nabu-verify`, after the code exists. Missing markers are never a finding here.
 
 ### Bundle coherence
 
@@ -44,7 +45,7 @@ When `stack.md` is supplied, check the current slice against it:
 
 - Blueprint without `## Completion gates`.
 - Contract that no single test or check can prove, or that names implementation steps instead of an outcome.
-- Boundary behavior with no contract.
+- Boundary behavior with no contract. A boundary another unit already owns and tests (a validator, a DTO limit, a shared helper) needs none: no second layer re-testing a rule another test owns (L25).
 
 ### Substantive gaps
 

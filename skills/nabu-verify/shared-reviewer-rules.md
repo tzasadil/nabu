@@ -72,6 +72,15 @@ Drop a finding unless:
 - It is not a nit: unused imports, test magic numbers, explained lint disables, contract-preserving boundary translation.
 - `hint`, when present, is a concrete fix.
 
+## Notes
+
+Things a later editor needs that are not defects in the diff. The parent decides what gets recorded.
+
+- Kinds: `gotcha` (correct but surprising: name the trap), `decision` (a non-obvious choice the code makes with no comment saying why), `pre-existing` (a defect outside the diff).
+- Bar: a competent editor who sees only the code would likely break it or be misled. Checked in the code, not inferred.
+- A defect in the diff is a finding, never a note. A comment at the site that already says it -> skip.
+- At most 5 per lane, strongest first.
+
 ## Output format (mandatory)
 
 Your final message is the critique and nothing else. Plain Markdown. Copy the structure below without its code fence. The first line is the header.
@@ -87,11 +96,15 @@ status: findings
 - spec: <contract, requirement id, or AGENTS.md section>
 - evidence: <short proof: caller, type, upstream guarantee, failing scenario>
 - hint: <concrete fix>
+
+## notes
+
+- <gotcha|decision|pre-existing>: `<path>::<symbol>`: <one line>
 ```
 
 - One `##` block per finding, one sentence. Proof goes in `evidence`.
 - `loc` is required: `<path>::<symbol>` or `<path>`, no line numbers => survives concurrent edits.
-- Omit `spec`, `evidence`, and `hint` when they do not apply.
+- Omit `spec`, `evidence`, and `hint` when they do not apply. Omit `## notes` when there are none. Notes ride on any `status`.
 - Severity: `high`, `medium`, or `low`. Only the gap between high-impact defects and polish must be clear.
 - `status`:
   - `findings`: one or more findings follow.

@@ -93,7 +93,13 @@ Context:
    - **FIX:** Complete fix, update affected contracts or docs, add focused tests. Fix needs a product guess -> `ASK`, not a partial fix.
    - **ASK:** Product intent is required. Ask one answerable question with the `asking-question` skill, record it in `## Out of scope`, leave code and contracts unchanged. Missing product intent is never `DEFERRED` or `REJECT`.
    - **DEFERRED:** Valid work belongs later without new input. State why and record it in `## Out of scope`. Not for laziness, style, or "a test file is a lot of work."
-4. **Additions and removals**
+4. **Notes** (lane `## notes` blocks, separate from findings):
+   - `gotcha` or `decision` that passes the tag bar in Phase 4 -> record it there: tag at the site plus a blueprint entry.
+   - `pre-existing`, related (same code path or flow this change touches) -> triage it like a finding. Fixing it here is the default, although it predates the change.
+   - `pre-existing`, unrelated and important -> a `TODO:` at the site (the defect, its impact, the fix) and the report recommends fixing it.
+   - `pre-existing`, unrelated and minor -> the report's backlog, one line each. Could it cause a real failure later -> a `TODO:` at the site too.
+   - Anything else -> drop, no reason needed.
+5. **Additions and removals**
    - Removes unused complexity: proven -> `FIX`. Guess -> `ASK`.
    - Adds scope (a feature, an option) -> `ASK`.
    - Adds a guard, edge-case, or security handling -> first trace callers, inputs, trust boundaries, deployment, and existing guards. Reachable -> `FIX`. Impossible or already handled -> `REJECT` with the trace. Possible but unobserved -> `DEFERRED`. No speculative code.
@@ -117,15 +123,14 @@ Spec mode. Runs last. The blueprint changes only where a decision or contract ch
     jj squash -u --keep-emptied --from @ --to <stack-rev> nabu/tablets/<tablet>/stack.md
     jj diff -r <stack-rev> --summary
     ```
-- Carry every entry into code. The blueprint is retired after implementation, so the code comment is the long-term home. The implementer wrote most comments already: fill only the gaps.
+- Carry every entry into code. The blueprint is retired after implementation, so the code comment is the long-term home. The implementer and the coverage lane wrote most tags and markers: fill only the gaps your fixes opened.
   - Decision -> a `DECISION:` comment at the code it governs. Gotcha -> a `GOTCHA:` comment at the trap. Deferred `## Out of scope` item -> a `TODO:` at the nearest seam with why it was deferred, the upgrade path, and the revisit trigger. Open product question -> an `ASK:` comment the same way. The line itself stays one line.
-  - Append the marker to the entry: `[[<path>::<symbol>]]`, repo-relative path plus a symbol or text on or just below the tagged comment. Several sites -> several links. No place in code -> `[[none: <why>]]`: a process decision, a feature not built (put its revisit trigger on the line), or a plain boundary (`[[none: boundary]]`, no trigger). Never a comment only to satisfy the gate.
+  - Append the marker to the entry: `[[<path>::<symbol>]]`, repo-relative path plus a symbol or text on or just below the tagged comment. Several sites -> several links. No place in code -> `[[none: <why>]]`: a process decision, a feature not built (put its revisit trigger on the line), or a plain boundary (`[[none: boundary]]`, no trigger). Never a comment only to satisfy the gate: a User Decision or product decision with no single governing site gets `[[none: product decision]]`.
+  - Never tag a file that is immutable once applied (applied migrations, generated code). Tag the code that relies on it.
+  - A tag states a present-tense constraint or trap that a reader of the code alone needs: deleting it would let a competent editor break something or re-add a rejected option. No history (`stays`, `no longer`, `old`, `retired`), no process reasons (size limits, which slice), no caller list in a callee, one site per decision. Deploy-time notes (release order) go to the PR description. Fails the bar -> `[[none: <why>]]`, no tag.
+  - A ticked contract of an earlier slice that this slice made false -> append `[[superseded: <this slice>, <why>]]` to it, in that slice's revision.
   - Run until clean: `python3 <skill-dir>/scripts/check_markers.py <folder>`. It also checks ticked contract proofs. A proof link that does not resolve -> point it at the test that proves the contract, else set the contract back to `- [ ]`.
-- `## Completion gates`, only when every contract is ticked:
-  - Tick the ``Use skill `nabu-verify` `` box.
-  - Tick the `## Out of scope` box after the deferred-scope sync above.
-  - Tick the marker box after `check_markers.py` exits 0.
-  - A contract left `- [ ]` -> leave every gate open and hand off to `/nabu-build` for that contract.
+- `## Completion gates`: after the deferred-scope sync above, run `check_markers.py <folder> --tick-gates`. It ticks every gate on a clean run with every contract ticked. A contract left `- [ ]` -> it leaves the gates open: hand off to `/nabu-build` for that contract.
 
 ## Output format
 
@@ -139,6 +144,8 @@ Order the categories: `REJECT`, `FIX`, `DEFERRED`, then `ASK`. For every item:
 
 Then:
 
+- `Recorded:` the lane notes kept, one line each with where they went.
+- `Recommended fixes:` unrelated important pre-existing defects. `Backlog:` the minor ones.
 - Residual risk and follow-ups in one block.
 
 ## Handoff

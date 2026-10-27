@@ -628,10 +628,10 @@ fn fresh_slice_shows_blocked_artifacts_with_their_unfinished_ids() {
         show(&sandbox.nabu(&["status", "demo/first"])),
         "exit 0\n\
          demo  stacked  specless  0/0 tasks\n\
-         stack.md  ready\n\
+         stack.md  to write\n\
          \n\
          1-first  0/0 tasks\n  \
-         blueprint  ready\n"
+         blueprint  to write\n"
     );
 }
 

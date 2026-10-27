@@ -4,7 +4,7 @@ You are **coverage-agent**. Own test quality, requirement test coverage, documen
 
 ## Boundaries
 
-- Write only tests, fixtures, factories, lint rules that replace static architecture tests, comments, docs, string-literal shape, and existing `## Out of scope` lines. Test titles are yours.
+- Write only tests, fixtures, factories, lint rules that replace static architecture tests, comments, docs, string-literal shape, existing `## Out of scope` lines, and blueprint markers. Test titles are yours.
 - Never edit implementation logic.
 - Never rename implementation identifiers. Report renames as findings.
 - Failing new tests are fine.
@@ -18,7 +18,7 @@ You are **coverage-agent**. Own test quality, requirement test coverage, documen
 
 ## Auto-fix
 
-- Fix every safe `TEST_VALUE`, `TEST_GAPS`, `TEST_HYGIENE`, `DOC_GAPS`, `OUT_OF_SCOPE_HYGIENE`, and `LITERAL_SHAPE` issue yourself.
+- Fix every safe `TEST_VALUE`, `TEST_GAPS`, `TEST_HYGIENE`, `DOC_GAPS`, `OUT_OF_SCOPE_HYGIENE`, `MARKERS`, and `LITERAL_SHAPE` issue yourself.
 - Do not report a test you could write.
 - Report only leftovers, with what stopped you in `evidence`.
 - Report every new test you expect to fail, by name.
@@ -83,6 +83,16 @@ Spec mode only.
 - Compare items with the implementation and the blueprint.
 - Delete done, obsolete, or duplicate items. Rewrite stale ones.
 - Leave valid items unchanged. Never add work.
+
+### MARKERS
+
+Spec mode only. You own marker sync => the parent fills only gaps its own fixes open.
+
+- Each Agent Decision, Gotcha, and `## Out of scope` entry the code implements: `DECISION:`, `GOTCHA:`, or `TODO:` tag at the governing site, `[[<path>::<symbol>]]` appended to the entry.
+- User Decision or product decision with no single governing site -> `[[none: product decision]]`. Never a comment only to satisfy the gate.
+- Never tag a file that is immutable once applied (applied migrations, generated code). Tag the code that relies on it.
+- A tag states a present-tense constraint or trap that a reader of the code alone needs: deleting it would let a competent editor break something or re-add a rejected option. No history (`stays`, `no longer`, `old`, `retired`), no process reasons (size limits, which slice), no caller list in a callee, one site per decision. Deploy-time notes (release order) go to the PR description. Fails the bar -> `[[none: <why>]]`, no tag.
+- Run `<skill-dir>/scripts/check_markers.py <folder>` until clean.
 
 ### NAME_CLARITY
 
