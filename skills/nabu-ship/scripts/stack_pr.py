@@ -3,6 +3,7 @@
 
 Each PR's base is the bookmark of the revision below it, the bottom PR's base is --target.
 The PR body is the `## Feature description` of the blueprint.md the revision adds, else its description.
+Two or more PRs -> `gh stack link` groups them into one GitHub stack. Skipped when the extension or the feature is missing.
 
 Usage: stack_pr.py -t <target> (-s <start> | -e <end> | both) [--dry-run]
   -t  base bookmark of the bottom PR (`main`, `main@origin`, or a revision). Required: no safe default.
@@ -176,13 +177,15 @@ def plan(rng: str) -> list[tuple[str, str]]:
     return out
 
 
-def open_prs(target: str, stack: list[tuple[str, str]], dry_run: bool) -> None:
-    base = target
+def open_prs(target: str, stack: list[tuple[str, str]], dry_run: bool) -> list[str]:
+    """PR urls bottom-up. Empty on a dry run."""
+    base, urls = target, []
     for rev, name in stack:
         print(f"PR: {name} -> {base}")
         if not dry_run:
             # A rerun finds the PR already open: create fails, view still finds the url.
-            # TODO: an existing PR keeps its old base. Revisit when a restack changes the slice order.
+            # TODO: stacked PRs off -> an existing PR keeps its old base (link_stack fixes it where they are on).
+            # Revisit when a restack changes the slice order in such a repo.
             created = subprocess.run(
                 ["gh", "pr", "create", "--base", base, "--head", name, "--title", title(rev), "--body", pr_body(rev)],
                 capture_output=True,
@@ -191,8 +194,38 @@ def open_prs(target: str, stack: list[tuple[str, str]], dry_run: bool) -> None:
             view = subprocess.run(["gh", "pr", "view", name, "--json", "url", "--jq", ".url"], capture_output=True, text=True)
             if view.returncode != 0:
                 raise Fail(f"no PR for '{name}': {created.stderr.strip() or view.stderr.strip()}", "gh auth status")
-            print(f"  {view.stdout.strip()}")
+            urls.append(view.stdout.strip())
+            print(f"  {urls[-1]}")
         base = name
+    return urls
+
+
+def link_stack(target: str, urls: list[str]) -> None:
+    """Group the PRs into one GitHub stack: stack view for reviewers, one-step merge up to any PR.
+
+    Optional: the `gh stack` extension and the repo's stacked-PR feature may be missing. The PRs work without it.
+    `gh stack link` keeps no local state and takes PRs, not branches => jj stays the only tool that moves bookmarks.
+    It also resets a PR base that drifted from the chain, so a reordered rerun fixes the bases where stacks are on.
+    """
+    if len(urls) < 2:
+        return
+    if subprocess.run(["gh", "stack", "--version"], capture_output=True).returncode != 0:
+        print("stack: `gh stack` not installed => PRs stay unlinked (gh extension install github/gh-stack)", file=sys.stderr)
+        return
+    done = subprocess.run(["gh", "stack", "link", "--base", target, *urls], capture_output=True, text=True)
+    # Exit 9: stacked PRs are off for this repo. gh-stack checks this before it creates anything.
+    if done.returncode == 9:
+        print("stack: stacked PRs are off for this repo => PRs stay unlinked", file=sys.stderr)
+        return
+    report = lines(done.stderr) or lines(done.stdout) or ["no output"]
+    if done.returncode != 0:
+        # TODO: link only adds PRs. A dropped slice leaves its PR in the stack, and link refuses the shorter list.
+        # Upgrade: unstack and relink automatically. Revisit when slices get dropped after a first ship.
+        raise Fail(
+            f"`gh stack link` failed after the PRs opened: {report[-1]}",
+            "fix the cause and rerun (open PRs are reused). Dropped a slice -> gh stack unstack <stack number> first",
+        )
+    print(f"stack: {report[-1]}")
 
 
 def main() -> int:
@@ -216,7 +249,9 @@ def main() -> int:
                 # The configured author, not whoever first created the revision.
                 jj("metaedit", "--update-author", "--force-rewrite", "-r", rev)
                 push_bookmark(name, rev)
-        open_prs(target, stack, args.dry_run)
+        urls = open_prs(target, stack, args.dry_run)
+        if not args.dry_run:
+            link_stack(target, urls)
     except Fail as fail:
         print(f"error: {fail.error}", file=sys.stderr)
         if fail.fix:

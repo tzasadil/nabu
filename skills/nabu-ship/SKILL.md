@@ -5,7 +5,7 @@ description: Use when opening or updating stacked GitHub PRs for a nabu stack, a
 
 # Nabu Ship
 
-Opens one GitHub PR per revision, each based on the revision below it. A rerun after edits pushes the restacked revisions and reuses the open PRs.
+Opens one GitHub PR per revision, each based on the revision below it. Two or more PRs -> links them into one GitHub stack (stack view for reviewers, one-step merge up to any PR). A rerun after edits pushes the restacked revisions and reuses the open PRs.
 
 - `{skillRoot}` is this file's directory.
 - A non-zero script exit stops this skill. Show the user its `error:` and `fix:` lines.
@@ -24,8 +24,8 @@ Opens one GitHub PR per revision, each based on the revision below it. A rerun a
    ```
 
 3. **Approve.** Ask once. Pushes and PRs are public, and `jj op restore` cannot take them back.
-4. **Ship.** Same command without `--dry-run`. Report the PR URLs.
+4. **Ship.** Same command without `--dry-run`. Report the PR URLs and the `stack:` line. `gh stack` missing or stacked PRs off for the repo -> the script skips the link and says so. The PRs still work.
 
 ## After edits
 
-jj rebases every slice above an edited one => rerun the same command. It pushes every restacked slice again. Open PRs keep their title, body, and base.
+jj rebases every slice above an edited one => rerun the same command. It pushes every restacked slice again. Open PRs keep their title and body. Where stacked PRs are on, the link also resets a base that drifted from the chain.

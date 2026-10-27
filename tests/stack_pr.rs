@@ -1,6 +1,6 @@
 //! Guards the stacked-PR script `stack_pr.py` of `nabu-ship` against a throwaway jj repo, a local bare
-//! remote, and a fake `gh` that logs its calls. Two contracts matter: each PR is based on the slice below,
-//! and a range that `jj git push` would reject pushes nothing.
+//! remote, and a fake `gh` that logs its calls. Contracts: each PR is based on the slice below, the PRs are
+//! linked bottom-up into one GitHub stack, and a range that `jj git push` would reject pushes nothing.
 //! Skipped when `jj` or `git` is missing: the script drives both.
 
 use std::fs;
@@ -13,7 +13,8 @@ const SCRIPT: &str = concat!(
     "/skills/nabu-ship/scripts/stack_pr.py"
 );
 const FAKE_GH: &str = "#!/bin/sh\necho \"$@\" >> \"$GH_LOG\"\n\
-[ \"$1 $2\" = \"pr view\" ] && echo \"https://example.test/pr/$3\"\nexit 0\n";
+[ \"$1 $2\" = \"pr view\" ] && echo \"https://example.test/pr/$3\"\n\
+[ \"$1 $2\" = \"stack link\" ] && exit \"${GH_STACK_EXIT:-0}\"\nexit 0\n";
 
 struct Stack {
     tmp: TempDir,
@@ -113,7 +114,13 @@ impl Stack {
     }
 
     fn ship(&self, extra: &[&str]) -> Output {
+        self.ship_with_stack_exit(extra, "0")
+    }
+
+    /// `stack_exit` = exit code of the fake `gh stack link`.
+    fn ship_with_stack_exit(&self, extra: &[&str], stack_exit: &str) -> Output {
         self.command("python3", &self.repo())
+            .env("GH_STACK_EXIT", stack_exit)
             .args([
                 SCRIPT,
                 "-t",
@@ -158,6 +165,12 @@ fn each_pr_is_based_on_the_slice_below() {
             "pr create --base main --head demo-1-first --title demo 1: first --body First slice adds X.",
             "pr create --base demo-1-first --head demo-2-second --title demo 2: second --body demo 2: second",
         ]
+    );
+    assert!(
+        stack.gh_log().lines().any(|l| l
+            == "stack link --base main https://example.test/pr/demo-1-first https://example.test/pr/demo-2-second"),
+        "{}",
+        stack.gh_log()
     );
     let remote = stack.remote_bookmarks();
     assert!(
@@ -205,4 +218,21 @@ fn a_revision_without_description_below_the_stack_pushes_nothing() {
     assert!(stderr.contains("\nfix: jj describe -r "), "{stderr}");
     assert_eq!(stack.gh_log(), "");
     assert_eq!(stack.remote_bookmarks(), "");
+}
+
+#[test]
+fn stack_link_skips_only_when_stacked_prs_are_off() {
+    let Some(stack) = Stack::new() else { return };
+    let off = stack.ship_with_stack_exit(&[], "9");
+    let stderr = String::from_utf8_lossy(&off.stderr);
+    assert!(off.status.success(), "{stderr}");
+    assert!(stderr.contains("stack: stacked PRs are off"), "{stderr}");
+
+    let broken = stack.ship_with_stack_exit(&[], "4");
+    let stderr = String::from_utf8_lossy(&broken.stderr);
+    assert_eq!(broken.status.code(), Some(1), "{stderr}");
+    assert!(
+        stderr.starts_with("error: `gh stack link` failed after the PRs opened"),
+        "{stderr}"
+    );
 }
