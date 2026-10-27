@@ -10,5 +10,5 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/lib.sh"
 
-# Pattern rules live in scan-utility-handrolls.py (same shape as pr-preparation risk-scan).
+# Pattern rules live in scan-utility-handrolls.py.
 list_added_lines | python3 "$SCRIPT_DIR/scan-utility-handrolls.py"

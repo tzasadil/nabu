@@ -13,7 +13,7 @@ Opens one GitHub PR per revision, each based on the revision below it. Two or mo
 ## Workflow
 
 1. **Select the range.**
-   - Stack: the slice revisions `nabu-outline` created, described `<tablet> <N>: <slice>`. Bottom = slice 1, top = the highest slice to ship. The stack revision below slice 1 rides along in PR 1 => reviewers see `stack.md` there.
+   - Stack: the slice revisions `nabu-outline` created, described `<tablet> <N>: <slice>`. Bottom = slice 1, top = the highest slice to ship. The stack revision below slice 1 rides along in PR 1 => reviewers see `stack.md` there. A `retire <tablet>` revision above the last slice is the top of the range.
    - Plain tablet or one revision: the same revision as bottom and top.
    - Base: the bookmark the user names, else the trunk bookmark (`trunk()`). Ask when unclear.
 2. **Preview.** Show the user the printed PR chain.

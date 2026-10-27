@@ -18,6 +18,7 @@ Work is planned in **tablets**. A tablet is one folder that holds the artifacts 
 - **Edit any slice, the stack follows.** jj rebases descendants automatically. Fix slice 2 while you work on slice 5 => slices 3 to 5 pick up the fix at once. No `git rebase -i`, no restacking scripts.
 - **One `stack.md` for the whole stack.** It lives in the stack revision at the bottom => every slice sees the same version. Edits made from any slice move down with one `jj squash`.
 - **Pin -> act -> diff.** Before a subagent or tool runs, the skill pins the current commit. After it returns, the agent runs `jj diff --from <pin>` and sees exactly what changed. No long report from the subagent, no grepping through the code to confirm it.
+- **Fixes land in their slice.** `nabu-finalize` runs the autofix and the full checks once for the whole range, then `jj absorb` moves each fix into the slice that wrote the code => every PR shows its own fixes.
 - **Stacked PRs in one command.** `nabu-ship` opens one PR per slice, each based on the slice below, and links them into one GitHub stack when [`gh stack`](https://github.com/github/gh-stack) and the repo support it. After an edit, rerun it: every restacked slice is pushed again.
 - **Undo for free.** Every jj operation is logged. A bad agent run is one `jj op restore` away => every step is a dry run you can keep or drop.
 - **No commit noise.** jj snapshots the working copy. Skills never commit as a side effect.

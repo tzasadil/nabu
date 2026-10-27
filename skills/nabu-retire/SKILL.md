@@ -31,7 +31,9 @@ Run `nabu` and write files from the repo root: its paths are root-relative.
    - **drop:** discarded. Delete the `TODO:` comment its marker points to. The line goes with the folder and survives only in history.
 5. **Approve.** Ask once for the whole set: tablets to retire, proposed comments, and every item disposition. Retiring deletes the folders.
 6. **Retire each tablet.**
-   - IFF `.jj/` exists: the whole run lands in one revision. `@` empty -> `jj describe -m "retire <tablets>"`, else `jj new -m "retire <tablets>"`.
+   - IFF `.jj/` exists: the whole run lands in one revision on top of the stack that holds only the retirements => it ships as the top PR and the slices stay untouched.
+     - Top: the revision the caller names, else `heads(@::)`. More than one head -> ask which.
+     - Top empty with no description (a leftover working copy) -> `jj edit <top>`, then `jj describe -m "retire <tablets>"`. Else `jj new <top> -m "retire <tablets>"`.
    - Apply its `drop` deletions, write its approved comments and `TODO:`s, then delete `nabu/tablets/<tablet>/`.
    - A failed tablet is reported with its writes skipped, and the rest continue.
 7. **Check.** `nabu list` no longer shows any retired tablet.

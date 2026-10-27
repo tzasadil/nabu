@@ -150,11 +150,10 @@ Stack slice `<tablet>/<N>` with later slices remaining:
 - jj: `jj edit` the next slice's pre-created revision. No unique match -> stop and ask.
 - End this skill, then continue to `/nabu-inscribe <tablet>/<N+1>`.
 
-Otherwise offer all that apply:
+Otherwise:
 
-- Top three deferred items from `## Out of scope`, one marked most important.
-- `/nabu-archive` or `/nabu-retire` when the tablet is standalone or the stack is done.
-- Other options, if any.
+- List the top three deferred items from `## Out of scope`, one marked most important.
+- Clean (spec mode: every gate ticked) -> end this skill, then continue to `/nabu-finalize`.
 
 ## Rules
 

@@ -4,7 +4,6 @@
 Reads compact added-line stream from stdin (see list_added_lines):
   path
   line\\tcontent
-Same shape as pr-preparation risk-scan.py.
 A line may match multiple categories.
 """
 
