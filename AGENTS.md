@@ -21,3 +21,8 @@
 
 - Snapshot tests built from real `openspec/` folder shapes. Fixture text is invented: no private project content in the public repo.
 - Checks: `hk check --all` (steps in `hk.pkl`), then `cargo test`. CI runs both. hk reads the git index => run it in a colocated workspace.
+
+## Install
+
+- Changed CLI code -> run `just install` before reporting done.
+- Skill or agent edits only -> no install. `just mount-skills` serves the skills from the checkout.
