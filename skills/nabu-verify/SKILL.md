@@ -160,7 +160,7 @@ Stack slice `<tablet>/<N>` with later slices remaining:
 Otherwise:
 
 - List the top three deferred items from `## Out of scope`, one marked most important.
-- Clean (spec mode: every gate ticked) -> end this skill, then continue to `/nabu-finalize`.
+- Clean (spec mode: every gate ticked) -> end this skill. Suggest `/nabu-finalize` for when the user wants to ship. Never start it: the tree is already green, and finalize prepares the ship.
 
 ## Rules
 

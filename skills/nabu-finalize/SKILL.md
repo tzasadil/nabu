@@ -5,7 +5,7 @@ description: Use when a verified nabu tablet, stack, or jj revision range needs 
 
 # Nabu Finalize
 
-Gets a verified range ready for PRs: autofixes, scans the diff for what review misses, leaves every check green, then retires a finished tablet. The human is the gate, you are the radar.
+Gets a verified range ready for PRs: autofixes, scans the diff for what review misses, leaves every check green, then archives a finished tablet. The human is the gate, you are the radar.
 
 - `{skillRoot}` is this file's directory.
 - Run everything from the repo root. Quote file and line from the diff.
@@ -45,14 +45,14 @@ Gets a verified range ready for PRs: autofixes, scans the diff for what review m
    - `absorb` leaves new files, hunks spanning two slices, and lines no range revision wrote. Squash each leftover file into the highest range revision that touched it, else into `<top>`: `jj squash -u --from @ --into <rev> <paths>`.
    - `jj log -r '(<bottom>::<top>) & conflicts()'` must be empty. A conflict -> `jj undo`, then squash that file into `<top>`.
    - Routing keeps the top tree => the gate stays green.
-7. **Retire.** No blockers, the range reaches the tablet's last slice, and `nabu status <tablet>` says `ready to archive` -> run `/nabu-retire <tablet>` on top of `<top>`, then continue here. Its `retire <tablet>` revision is the new top. The user wants a kept copy instead -> `/nabu-archive`. Retire wrote code comments -> rerun format and lint.
+7. **Archive.** No blockers, the range reaches the tablet's last slice, and `nabu status <tablet>` says `ready to archive` -> jj: `jj new <top> -m "archive <tablet>"`. Run `/nabu-archive <tablet>` there, then continue here. The `archive <tablet>` revision is the new top => the move ships as the top PR and the slices stay untouched. `/nabu-retire` only when the user asks to delete instead of keep. Archive or retire changed code comments -> rerun format and lint.
 8. **Report.**
 
    ```
    # use as the readiness report
    ## Finalize: <bottom>..<top>
 
-   ### Retired
+   ### Archived
    - <tablet> in <rev>, or "skipped: <why>"
 
    ### Autofixed
@@ -70,4 +70,4 @@ Gets a verified range ready for PRs: autofixes, scans the diff for what review m
 
 ## Handoff
 
-No blockers -> end this skill, then continue to `/nabu-ship` with the same range and base.
+No blockers -> show the report with the range and base, then ask before `/nabu-ship`. Ship pushes and opens PRs => never start it unasked.
