@@ -2,6 +2,7 @@ use crate::error::{Error, Result};
 use crate::layers::Layers;
 use crate::toml_file::parse_toml;
 use serde::Deserialize;
+use std::collections::BTreeMap;
 
 /// Unknown keys are errors, missing required keys are errors.
 /// One artifact per schema: a tablet is one file, so a second artifact would have nowhere to live.
@@ -17,6 +18,8 @@ pub struct Schema {
     pub stack: Option<String>,
     pub artifact: Artifact,
     pub build: Build,
+    /// DECISION: optional, because only `nabu check` needs it. It fails with a fix when absent.
+    pub check: Option<Check>,
 }
 
 /// The content of a tablet file or a slice file. `id` names it in `instructions <id>` and `[rules]`.
@@ -34,6 +37,51 @@ pub struct Artifact {
 #[serde(deny_unknown_fields)]
 pub struct Build {
     pub instruction: Option<String>,
+}
+
+/// DECISION: one table holds the section headings that `nabu check` reads, so the check names no artifact section in code.
+/// Headings match exactly, ignoring case and surrounding space (`heading_key`).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Check {
+    /// Section whose ticked checkboxes need a proof.
+    pub proofs: String,
+    /// Section that `--tick-gates` ticks.
+    pub gates: String,
+    /// Heading -> the comment tags its entries may carry. An empty list accepts any resolving link.
+    #[serde(default)]
+    pub markers: BTreeMap<String, Vec<String>>,
+}
+
+/// The form in which headings are compared.
+pub fn heading_key(heading: &str) -> String {
+    heading.trim().to_lowercase()
+}
+
+impl Check {
+    /// A heading in two roles would get only one role's check, silently.
+    fn reject_shared_headings(&self, path: &str) -> Result<()> {
+        let mut seen = Vec::new();
+        for heading in [&self.proofs, &self.gates]
+            .into_iter()
+            .chain(self.markers.keys())
+        {
+            let key = heading_key(heading);
+            if seen.contains(&key) {
+                return Err(Error::new(
+                    format!(
+                        "{path}: heading \"{}\" is used twice in [check]",
+                        heading.trim()
+                    ),
+                    format!(
+                        "give `proofs`, `gates`, and each key of [check.markers] a different heading in {path}"
+                    ),
+                ));
+            }
+            seen.push(key);
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug)]
@@ -65,6 +113,9 @@ pub fn resolve(layers: &Layers, name: &str, named_in: &str) -> Result<ResolvedSc
         ));
     };
     let schema: Schema = parse_toml(&path, text)?;
+    if let Some(check) = &schema.check {
+        check.reject_shared_headings(&path)?;
+    }
     let stack = schema
         .stack
         .as_deref()
@@ -163,6 +214,26 @@ template = "t.md"
                 .unwrap()
                 .starts_with("# Stack:")
         );
+    }
+
+    #[test]
+    fn a_heading_in_two_check_roles_is_an_error_naming_the_file() {
+        let schema = format!(
+            "{MINIMAL}[check]\nproofs = \"Contracts\"\ngates = \"Gates\"\n[check.markers]\n\" contracts \" = []\n"
+        );
+        let layers = Layers::from_layers(vec![Layer::new(
+            "nabu/",
+            [
+                ("schemas/specless/schema.toml", schema.as_str()),
+                ("schemas/specless/templates/t.md", "t"),
+                ("schemas/specless/templates/stack.md", "s"),
+            ],
+        )]);
+        let err = resolve(&layers, "specless", "nabu/config.toml")
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("nabu/schemas/specless/schema.toml"), "{err}");
+        assert!(err.contains("\"contracts\" is used twice"), "{err}");
     }
 
     #[test]

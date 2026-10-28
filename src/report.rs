@@ -188,7 +188,7 @@ fn is_done(text: Option<&str>, template: &str) -> bool {
 
 /// A task is a list item (`-`, `*`, `+`) with a `[ ]`, `[x]` or `[X]` box, at any indent.
 /// One pass yields the counts and the unchecked lines, so `build` cannot disagree with `status`.
-fn scan_tasks(text: &str) -> (Progress, Vec<String>) {
+pub(crate) fn scan_tasks(text: &str) -> (Progress, Vec<String>) {
     let mut progress = Progress::default();
     let mut pending = Vec::new();
     for line in text.lines() {

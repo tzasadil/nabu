@@ -1,4 +1,5 @@
 mod archive;
+mod check;
 mod config;
 mod error;
 mod init;
@@ -47,6 +48,14 @@ enum Command {
     Status {
         /// `<tablet>` or `<tablet>/<slice>`
         target: String,
+    },
+    /// Check that decisions, gotchas, and deferred items live on in code comments and that ticked contracts have proof
+    Check {
+        /// `<tablet>` (every slice of a stack) or `<tablet>/<slice>`
+        target: String,
+        /// Tick the completion gates of every clean file whose contracts are all ticked
+        #[arg(long)]
+        tick_gates: bool,
     },
     /// List active tablets with task progress
     List,
@@ -134,6 +143,9 @@ fn run(cli: Cli) -> Result<Outcome> {
         }
         Command::Status { target } => {
             status::run(&root, &layers, &config, &target).map(Outcome::ok)
+        }
+        Command::Check { target, tick_gates } => {
+            check::run(&root, &layers, &config, &target, tick_gates)
         }
         Command::List => list::run(&root, &layers, &config),
         Command::Instructions { what, target } => {

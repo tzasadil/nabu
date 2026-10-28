@@ -21,7 +21,7 @@ Run `nabu` and write files from the repo root: its paths are root-relative.
    - Slice target (`<tablet>/<slice>`) -> name the tablet that would go and ask whether to retire it whole.
    - Announce the resolved set.
 2. **Check state.** `nabu status <tablet>` for each. Not `ready to archive` -> show what is open and ask before going on.
-3. **Check decisions in code.** Run `python3 <nabu-verify skill dir>/scripts/check_markers.py <file>` for the tablet file, or for every slice file of a stack. Verify already wrote the markers.
+3. **Check decisions in code.** Run `nabu check <tablet>` once: it checks every slice of a stack. Verify already wrote the markers.
    - Clean -> nothing to do.
    - An entry without a marker, or one whose marker no longer resolves -> propose a short comment with its tag (`DECISION:`, `GOTCHA:`, `TODO:`, `ASK:`) at the code it governs, or `[[none: <why>]]`.
    - A contract whose proof no longer resolves -> report it: the test that guarded it is gone.

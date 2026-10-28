@@ -34,3 +34,14 @@ After build, the blueprint changes only where implementation changed a decision 
 
 Pause if you hit blockers or need clarification. Ask the user.
 """
+
+[check]
+proofs = "Contracts"
+gates = "Completion gates"
+
+# A decision's comment carries `DECISION:`, and so on: `rg 'DECISION:'` lists the lasting decisions after the tablets are gone.
+[check.markers]
+"Agent Decisions" = ["DECISION:"]
+"User Decisions" = ["DECISION:"]
+"Gotchas" = ["GOTCHA:"]
+"Out of scope" = ["TODO:", "ASK:"]
