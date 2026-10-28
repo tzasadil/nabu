@@ -41,6 +41,9 @@ Type clarity is in scope inside modules too.
   - Casts, fallbacks, and hand-built shape checks are not validation.
   - A hand-rolled guard needs a stated reason.
   - Predicates over already-typed values are not parsing.
+- Code trusts its own types:
+  - Enums and unions are compared by member, not by raw literals.
+  - A guard or fallback default on a required field => the type or the read is wrong. Check the producers to tell which.
 - No `any`, unchecked `as`, null-suppressing `!`, unexplained `@ts-ignore`, or widen-then-cast-back.
 - Layers agree on names, optionality, nullability, and transforms.
 - Public contracts use explicit named types.

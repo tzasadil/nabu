@@ -25,6 +25,7 @@ You are **structure-agent**. Review architecture, dependencies, infra, simplicit
 - Features stay local and deletable.
 - Package references acyclic.
 - Export only what a consumer imports.
+- Module load does no I/O: no DB connection, network call, or file read at import. Framework bootstrap, the env parser, and clients that connect on first use are fine.
 
 ### REUSE
 
@@ -38,6 +39,7 @@ You are **structure-agent**. Review architecture, dependencies, infra, simplicit
 ```
 
 - `Array.from({ length: n }, …)` -> the library's `range`. Other `Array.from` uses are fine.
+- Old and new patterns for one job coexist (two HTTP clients, class and function components, a `@deprecated` symbol) -> changed code extends the newer one. Extending the old one or calling a deprecated symbol is a finding. `hint`: the newer `<path>::<symbol>`.
 - Extract repeated pure logic.
 - Parameterize functions that differ by one branch or constant.
 - Regex or keyword farms for semantic matching -> `hint` a small model call. Regex for structured tokens is fine.
@@ -71,6 +73,7 @@ Changed code is often correct alone and wrong against a counterpart outside the 
 - New variant -> every switch or lookup over the type handles it.
 - Edited code with copies elsewhere -> copies got the same edit. Copies kept equal by discipline are a finding.
 - New guard -> every other route into the same write has it.
+- New or changed sibling (route handler, plugin, adapter) -> it follows the protocol most siblings follow (guard, validation, shared helper call). The pattern all siblings share is the convention, even when imperfect: never hint a layer that forces siblings to match.
 - Changed writer of persisted data -> its reader still parses it.
 - `keep in sync`, `must match`, or `also update` comments on changed code -> the counterpart agrees.
 - Removed element, field, route, or value -> no style, i18n string, doc, fixture, or test still references it. (L19)

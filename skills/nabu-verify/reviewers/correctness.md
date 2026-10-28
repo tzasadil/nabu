@@ -18,6 +18,7 @@ Spec and desc modes only.
 - Logic, state, ordering, resource, and error-handling defects with concrete impact.
 - A variant that falls into a default branch and misbehaves.
 - Late async results that overwrite a newer or terminal state.
+- A module-level constant that copies a value a getter keeps fresh => callers read stale data.
 - `throw`/`catch` as control flow where explicit results fit the codebase.
 
 ### SILENT_FAILURE
