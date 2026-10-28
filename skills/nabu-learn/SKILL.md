@@ -129,7 +129,7 @@ Candidate ledger:
   - Neither -> keep the line unchanged.
 - **Reconcile.** Before writing a rule, read the rules file and reviewer files for statements it overrides. Rewrite or scope the older statement in the same batch. Conflict with a repo's `AGENTS.md` -> scope the new rule (the repo wins), note a `Counter:` line in the receipt.
 - **Portable.** Rules hold in any repo. No project, module, or product names.
-- **Artifact altitude.** Rules speak `stack.md` and `blueprint.md` vocabulary: scope, components, contracts, failure outcomes, tests, decisions. No code shapes (class kinds, helpers, state variables, concurrency mechanics). Class visible only in code -> verify-lane reviewer rule, or rule-forge `coding-standard` candidate when it holds in one repo only.
+- **Artifact altitude.** Rules speak `stack.md` and blueprint vocabulary: scope, components, contracts, failure outcomes, tests, decisions. No code shapes (class kinds, helpers, state variables, concurrency mechanics). Class visible only in code -> verify-lane reviewer rule, or rule-forge `coding-standard` candidate when it holds in one repo only.
 - **Rule voice.** One line: target state, plus why when not obvious. End with the ID: `(L7)`.
 - **Short file.** `learned-rules.md` loads on every outline and inscribe run. Past ~30 rules -> merge into broader classes before adding.
 - **Placement.** Reviewer rules under the matching existing heading. New heading only when none fits.

@@ -19,7 +19,7 @@ Run `nabu` and write files from the repo root: its paths are root-relative.
    - Slice target (`<tablet>/<slice>`) -> name the tablet that would move and ask whether to archive it whole.
    - Announce the resolved set.
 2. **Check state.** `nabu status <tablet>` for each. Not `ready to archive` -> show what is open and ask before going on.
-3. **Settle deferred work.** Read `## Out of scope` of the tablet's `blueprint.md`, or of every slice's for a stack. Propose one disposition per deferred item (plain boundary lines need none):
+3. **Settle deferred work.** Read `## Out of scope` of the tablet file, or of every slice file for a stack. Propose one disposition per deferred item (plain boundary lines need none):
    - **keep:** stays in the archived blueprint, and its `TODO:` stays in code.
    - **drop:** discarded. Delete the line and the `TODO:` comment its marker points to.
 4. **Approve.** Ask once for the whole set: tablets to archive plus every item disposition. Archiving removes tablets from the active workflow.

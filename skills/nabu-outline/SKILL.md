@@ -27,7 +27,7 @@ description: Use when a net-new feature is too large for one reviewable PR and n
    - Resolve every finding with a fix, evidence-backed pushback, or a user decision.
    - Re-present changed design sections. Return to exploration when critique changes the approved direction.
 6. **Get approval.** Concise design summary. Ask for explicit approval.
-7. **Scaffold the slices.** `nabu new <tablet>/<slice>` per slice in N order, matching the `### <N>.` headings. IFF `.jj/` exists, one revision per slice after that. The stack revision keeps `stack.md` and every slice marker, slice revisions start empty.
+7. **Scaffold the slices.** `nabu new <tablet>/<slice>` per slice in N order, matching the `### <N>.` headings. IFF `.jj/` exists, one revision per slice after that. The stack revision keeps `stack.md` and every empty slice file, slice revisions start empty.
 
    ```bash
    # use to create one revision per planned slice; loop for each slice

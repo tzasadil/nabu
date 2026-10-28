@@ -1,26 +1,12 @@
-//! Artifact state and task progress of a tablet. `status` and `list` only render these values.
+//! Done state and task progress of a tablet. `status` and `list` only render these values.
 
+use crate::config::Config;
 use crate::error::Result;
 use crate::layers::Layers;
 use crate::layers::read_file;
-use crate::schema::{self, Artifact, ResolvedSchema};
-use crate::tablets::{Slice, Tablet, find_tablet, list_slices, read_tablet_file, stack_file};
-use std::collections::HashSet;
+use crate::schema::{self, ResolvedSchema};
+use crate::tablets::{Slice, Tablet, TabletKind, find_tablet, list_slices, require_stack_template};
 use std::path::Path;
-
-#[derive(Debug, PartialEq)]
-pub enum ArtifactState {
-    Done,
-    Ready,
-    /// The unfinished `requires` ids, in the artifact's `requires` order.
-    Blocked(Vec<String>),
-}
-
-#[derive(Debug, PartialEq)]
-pub struct ArtifactStatus {
-    pub id: String,
-    pub state: ArtifactState,
-}
 
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct Progress {
@@ -42,26 +28,25 @@ impl Progress {
     }
 }
 
-/// One folder that holds artifacts: a plain tablet or one slice.
+/// One file that holds the artifact: a plain tablet or one slice.
 #[derive(Debug)]
-pub struct FolderReport {
-    pub artifacts: Vec<ArtifactStatus>,
+pub struct FileReport {
+    pub done: bool,
     pub progress: Progress,
-    /// Unchecked task lines of the tracks file, verbatim. Empty unless the tracks file is done,
-    /// matching progress `0/0`.
+    /// Unchecked task lines, verbatim. Empty unless the file is done, matching progress `0/0`.
     pub pending: Vec<String>,
 }
 
 #[derive(Debug)]
 pub struct SliceReport {
-    pub folder: String,
-    pub report: FolderReport,
+    /// `<N>-<slice>`.
+    pub stem: String,
+    pub report: FileReport,
 }
 
 #[derive(Debug)]
 pub enum Layout {
-    Plain(FolderReport),
-    /// A stacked tablet ignores artifact files at its own root: only slices carry artifacts.
+    Plain(FileReport),
     Stacked {
         stack_file: String,
         stack_done: bool,
@@ -73,13 +58,15 @@ pub enum Layout {
 pub struct TabletReport {
     pub name: String,
     pub schema: String,
+    /// Artifact id, as `status` labels each file.
+    pub artifact: String,
     pub layout: Layout,
 }
 
 impl TabletReport {
     pub fn progress(&self) -> Progress {
         match &self.layout {
-            Layout::Plain(folder) => folder.progress,
+            Layout::Plain(file) => file.progress,
             Layout::Stacked { slices, .. } => {
                 slices.iter().fold(Progress::default(), |sum, slice| {
                     sum.add(slice.report.progress)
@@ -90,7 +77,7 @@ impl TabletReport {
 
     pub fn ready_to_archive(&self) -> bool {
         match &self.layout {
-            Layout::Plain(folder) => folder.progress.is_complete(),
+            Layout::Plain(file) => file.progress.is_complete(),
             Layout::Stacked { slices, .. } => {
                 !slices.is_empty() && slices.iter().all(|s| s.report.progress.is_complete())
             }
@@ -98,7 +85,7 @@ impl TabletReport {
     }
 }
 
-/// A tablet with its schema resolved and graph-checked, before any artifact is read.
+/// A tablet with its schema resolved, before any artifact is read.
 /// `status` looks up the requested slice between this step and `read`, so a typo fails fast.
 pub struct LoadedTablet {
     pub tablet: Tablet,
@@ -106,45 +93,46 @@ pub struct LoadedTablet {
     pub resolved: ResolvedSchema,
 }
 
-/// Fails on a bad `.nabu.toml`, schema, or graph. Reads no artifact file.
-pub fn load(root: &Path, layers: &Layers, name: &str) -> Result<LoadedTablet> {
+/// Every tablet uses the config `schema`: tablets carry no schema of their own.
+/// Fails on a bad schema. Reads no artifact file.
+pub fn load(root: &Path, layers: &Layers, config: &Config, name: &str) -> Result<LoadedTablet> {
     let tablet = find_tablet(root, name)?;
-    let tablet_file = read_tablet_file(&tablet)?;
-    let resolved = schema::resolve(
-        layers,
-        &tablet_file.schema,
-        &format!("{}/.nabu.toml", tablet.shown()),
-    )?;
+    let resolved = schema::resolve(layers, &config.schema, "nabu/config.toml")?;
     Ok(LoadedTablet {
         tablet,
-        schema_name: tablet_file.schema,
+        schema_name: config.schema.clone(),
         resolved,
     })
 }
 
-/// Reads every artifact and tracks file of the tablet. Any read failure other than "not found" is an error.
+/// Reads every artifact file and the stack file. Any read failure other than "not found" is an error.
 pub fn read(loaded: &LoadedTablet) -> Result<TabletReport> {
     let LoadedTablet {
         tablet,
         schema_name,
         resolved,
     } = loaded;
-    let layout = match stack_file(tablet, resolved)? {
-        None => Layout::Plain(read_folder(&tablet.dir, &tablet.shown(), resolved)?),
-        Some(stack_file) => {
+    let layout = match &tablet.kind {
+        TabletKind::Plain { file } => {
+            Layout::Plain(read_artifact(file, &tablet.shown(), resolved)?)
+        }
+        TabletKind::Stacked { dir } => {
+            let stack = require_stack_template(tablet, resolved)?;
             let slices = list_slices(tablet)?
                 .into_iter()
-                .map(|Slice { folder, .. }| {
-                    let report = read_folder(
-                        &tablet.dir.join(&folder),
-                        &format!("{}/{folder}", tablet.shown()),
+                .map(|slice| {
+                    let file = slice.file_name();
+                    let report = read_artifact(
+                        &dir.join(&file),
+                        &format!("{}/{file}", tablet.shown()),
                         resolved,
                     )?;
-                    Ok(SliceReport { folder, report })
+                    let Slice { stem, .. } = slice;
+                    Ok(SliceReport { stem, report })
                 })
                 .collect::<Result<_>>()?;
             Layout::Stacked {
-                stack_file: stack_file.to_string(),
+                stack_file: stack.file.clone(),
                 stack_done: stack_done(tablet, resolved)?,
                 slices,
             }
@@ -153,94 +141,33 @@ pub fn read(loaded: &LoadedTablet) -> Result<TabletReport> {
     Ok(TabletReport {
         name: tablet.name.clone(),
         schema: schema_name.clone(),
+        artifact: resolved.schema.artifact.id.clone(),
         layout,
     })
 }
 
-/// The stack file is done by the same rule as an artifact. `false` when the tablet has none.
+/// The stack file is done by the same rule as an artifact. A missing stack file is not done.
 /// One owner for `status` and `instructions stack`, so they never disagree.
 pub fn stack_done(tablet: &Tablet, resolved: &ResolvedSchema) -> Result<bool> {
-    let Some(file) = stack_file(tablet, resolved)? else {
-        return Ok(false);
-    };
-    let template = &resolved
-        .stack
-        .as_ref()
-        .expect("a stack file name implies a stack template")
-        .text;
+    let stack = require_stack_template(tablet, resolved)?;
     let text = read_file(
-        &tablet.dir.join(file),
-        &format!("{}/{file}", tablet.shown()),
+        &tablet.path().join(&stack.file),
+        &format!("{}/{}", tablet.shown(), stack.file),
     )?;
-    Ok(is_done(text.as_deref(), template))
+    Ok(is_done(text.as_deref(), &stack.text))
 }
 
-/// One artifact's file as found on disk.
-struct ArtifactFile<'a> {
-    artifact: &'a Artifact,
-    text: Option<String>,
-    done: bool,
-}
-
-/// `shown` is the folder as messages print it.
-fn read_folder(dir: &Path, shown: &str, resolved: &ResolvedSchema) -> Result<FolderReport> {
-    let files = resolved
-        .schema
-        .artifacts
-        .iter()
-        .map(|artifact| {
-            let text = read_file(
-                &dir.join(&artifact.generates),
-                &format!("{shown}/{}", artifact.generates),
-            )?;
-            let done = is_done(text.as_deref(), &resolved.templates[&artifact.id]);
-            Ok(ArtifactFile {
-                artifact,
-                text,
-                done,
-            })
-        })
-        .collect::<Result<Vec<_>>>()?;
-    let done_ids: HashSet<&str> = files
-        .iter()
-        .filter(|file| file.done)
-        .map(|file| file.artifact.id.as_str())
-        .collect();
-    let statuses = files
-        .iter()
-        .map(|file| {
-            let state = if file.done {
-                ArtifactState::Done
-            } else {
-                let needs: Vec<String> = file
-                    .artifact
-                    .requires
-                    .iter()
-                    .filter(|id| !done_ids.contains(id.as_str()))
-                    .cloned()
-                    .collect();
-                if needs.is_empty() {
-                    ArtifactState::Ready
-                } else {
-                    ArtifactState::Blocked(needs)
-                }
-            };
-            ArtifactStatus {
-                id: file.artifact.id.clone(),
-                state,
-            }
-        })
-        .collect();
-    // Template placeholder tasks never count => only a done artifact contributes.
-    // The graph check guarantees an artifact generates the tracked file.
-    let (progress, pending) = files
-        .iter()
-        .find(|file| file.artifact.generates == resolved.schema.build.tracks)
-        .filter(|file| file.done)
-        .and_then(|file| file.text.as_deref())
+/// `shown` is the file as messages print it. Template placeholder tasks never count =>
+/// only a done file contributes progress.
+fn read_artifact(path: &Path, shown: &str, resolved: &ResolvedSchema) -> Result<FileReport> {
+    let text = read_file(path, shown)?;
+    let done = is_done(text.as_deref(), &resolved.template);
+    let (progress, pending) = text
+        .as_deref()
+        .filter(|_| done)
         .map_or((Progress::default(), Vec::new()), scan_tasks);
-    Ok(FolderReport {
-        artifacts: statuses,
+    Ok(FileReport {
+        done,
         progress,
         pending,
     })
@@ -292,96 +219,53 @@ mod tests {
     use std::fs;
 
     const SCHEMA: &str = r#"name = "s"
-[[artifacts]]
+[artifact]
 id = "one"
-generates = "one.md"
 template = "one.md"
-[[artifacts]]
-id = "two"
-generates = "two.md"
-template = "two.md"
-[[artifacts]]
-id = "three"
-generates = "three.md"
-template = "three.md"
-requires = ["two", "one", "three-b"]
-[[artifacts]]
-id = "three-b"
-generates = "three-b.md"
-template = "three-b.md"
-requires = ["one"]
 [build]
-requires = []
-tracks = "two.md"
 "#;
 
-    /// A folder of artifact files over schema `s`, whose templates all read "template".
-    fn folder(files: &[(&str, &[u8])]) -> Result<FolderReport> {
+    /// One artifact file over schema `s`, whose template holds one placeholder task.
+    fn file(bytes: Option<&[u8]>) -> Result<FileReport> {
         let layers = Layers::from_layers(vec![crate::layers::Layer::new(
             "nabu/",
             [
                 ("schemas/s/schema.toml", SCHEMA),
-                ("schemas/s/templates/one.md", "template\n"),
-                ("schemas/s/templates/two.md", "# Tasks\n- [ ] placeholder\n"),
-                ("schemas/s/templates/three.md", "template\n"),
-                ("schemas/s/templates/three-b.md", "template\n"),
+                ("schemas/s/templates/one.md", "# Tasks\n- [ ] placeholder\n"),
             ],
         )]);
         let resolved = schema::resolve(&layers, "s", "nabu/config.toml").unwrap();
         let tmp = tempfile::tempdir().unwrap();
-        for (name, bytes) in files {
-            fs::write(tmp.path().join(name), bytes).unwrap();
+        let path = tmp.path().join("t.md");
+        if let Some(bytes) = bytes {
+            fs::write(&path, bytes).unwrap();
         }
-        read_folder(tmp.path(), "nabu/tablets/t", &resolved)
+        read_artifact(&path, "nabu/tablets/t.md", &resolved)
     }
 
-    fn states(files: &[(&str, &[u8])]) -> Vec<(String, ArtifactState)> {
-        folder(files)
-            .unwrap()
-            .artifacts
-            .into_iter()
-            .map(|a| (a.id, a.state))
-            .collect()
+    fn done(bytes: &[u8]) -> bool {
+        file(Some(bytes)).unwrap().done
     }
 
     fn progress(tasks: &[u8]) -> (usize, usize) {
-        let report = folder(&[("two.md", tasks)]).unwrap();
+        let report = file(Some(tasks)).unwrap();
         (report.progress.checked, report.progress.total)
     }
 
     #[test]
     fn done_needs_content_that_differs_from_the_template() {
-        let done = |bytes: &[u8]| states(&[("one.md", bytes)])[0].1 == ArtifactState::Done;
         assert!(done(b"edited"));
         assert!(!done(b""));
         assert!(!done(b" \n\t\n"));
-        assert!(!done(b"template"));
-        assert!(!done(b"\n  template\r\n\r\n  "));
-        assert!(!done(b"template\r\n"));
+        assert!(!done(b"# Tasks\n- [ ] placeholder"));
+        assert!(!done(b"\n  # Tasks\r\n- [ ] placeholder\r\n\r\n  "));
         // Only the surrounding whitespace is ignored.
-        assert!(done(b"temp late"));
+        assert!(done(b"# Tasks\n- [ ]  placeholder"));
     }
 
     #[test]
     fn missing_file_is_not_done() {
-        assert_eq!(states(&[])[0].1, ArtifactState::Ready);
-    }
-
-    #[test]
-    fn blocked_lists_only_unfinished_ids_in_requires_order() {
-        let all = states(&[]);
-        assert_eq!(
-            all[2].1,
-            ArtifactState::Blocked(vec!["two".into(), "one".into(), "three-b".into()])
-        );
-        let partial = states(&[("one.md", b"x")]);
-        assert_eq!(
-            partial[2].1,
-            ArtifactState::Blocked(vec!["two".into(), "three-b".into()])
-        );
-        assert_eq!(partial[3].1, ArtifactState::Ready);
-        let ready = states(&[("one.md", b"x"), ("two.md", b"x"), ("three-b.md", b"x")]);
-        assert_eq!(ready[2].1, ArtifactState::Ready);
+        assert!(!file(None).unwrap().done);
     }
 
     #[test]
@@ -401,15 +285,18 @@ tracks = "two.md"
     #[test]
     fn pending_lines_are_the_unchecked_tasks_verbatim_in_file_order() {
         let text = "# T\n- [ ] a\n- [x] b\n  * [ ] nested\r\n- not a task\n";
-        let report = folder(&[("two.md", text.as_bytes())]).unwrap();
+        let report = file(Some(text.as_bytes())).unwrap();
         assert_eq!(report.pending, ["- [ ] a", "  * [ ] nested"]);
     }
 
     #[test]
-    fn template_equal_tracks_file_has_no_pending_lines() {
-        let report = folder(&[("two.md", b"# Tasks\n- [ ] placeholder\n")]).unwrap();
+    fn template_equal_file_is_zero_of_zero_with_no_pending_lines() {
+        let report = file(Some(b"# Tasks\r\n- [ ] placeholder\r\n\r\n")).unwrap();
+        assert_eq!(report.progress, Progress::default());
         assert!(report.pending.is_empty());
-        assert!(folder(&[]).unwrap().pending.is_empty());
+        let missing = file(None).unwrap();
+        assert_eq!(missing.progress, Progress::default());
+        assert!(missing.pending.is_empty());
     }
 
     #[test]
@@ -418,42 +305,16 @@ tracks = "two.md"
     }
 
     #[test]
-    fn missing_tracks_file_is_zero_of_zero() {
-        assert_eq!(progress(b""), (0, 0));
-        let report = folder(&[]).unwrap();
-        assert_eq!(report.progress, Progress::default());
-    }
-
-    #[test]
-    fn template_equal_tracks_file_is_zero_of_zero() {
-        assert_eq!(progress(b"# Tasks\r\n- [ ] placeholder\r\n\r\n"), (0, 0));
-    }
-
-    #[test]
-    fn non_utf8_tracks_file_is_an_error_naming_it() {
-        let err = folder(&[("two.md", &[0xff, 0xfe, 0x00])])
-            .unwrap_err()
-            .to_string();
-        assert!(err.contains("nabu/tablets/t/two.md"), "{err}");
-    }
-
-    #[test]
-    fn folder_where_a_file_should_be_is_an_error() {
-        let layers = Layers::load(Path::new("/nonexistent"), None).unwrap();
-        let resolved = schema::resolve(&layers, "specless", "nabu/config.toml").unwrap();
-        let tmp = tempfile::tempdir().unwrap();
-        fs::create_dir(tmp.path().join("blueprint.md")).unwrap();
-        let err = read_folder(tmp.path(), "nabu/tablets/t", &resolved)
-            .unwrap_err()
-            .to_string();
-        assert!(err.contains("nabu/tablets/t/blueprint.md"), "{err}");
+    fn non_utf8_file_is_an_error_naming_it() {
+        let err = file(Some(&[0xff, 0xfe, 0x00])).unwrap_err().to_string();
+        assert!(err.contains("nabu/tablets/t.md"), "{err}");
     }
 
     fn slice_with(checked: usize, total: usize) -> SliceReport {
         SliceReport {
-            folder: "1-a".into(),
-            report: FolderReport {
-                artifacts: Vec::new(),
+            stem: "1-a".into(),
+            report: FileReport {
+                done: true,
                 progress: Progress { checked, total },
                 pending: Vec::new(),
             },
@@ -464,6 +325,7 @@ tracks = "two.md"
         TabletReport {
             name: "t".into(),
             schema: "s".into(),
+            artifact: "one".into(),
             layout: Layout::Stacked {
                 stack_file: "stack.md".into(),
                 stack_done: true,

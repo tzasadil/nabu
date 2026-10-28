@@ -4,6 +4,7 @@ expression: show_report(&out)
 ---
 exit 1
 42-empty-list-notice  7/7 tasks              ready to archive
-bad-graph             error  nabu/schemas/cyclic/schema.toml: dependency cycle: blueprint -> blueprint
-bad-toml              error  nabu/tablets/bad-toml/.nabu.toml: TOML parse error at line 1, column 10
+Bad_Name              error  invalid tablet name "Bad_Name": use lowercase letters, digits and hyphens, and start with a letter or digit
+clash                 error  tablet "clash" is both nabu/tablets/clash.md and nabu/tablets/clash/
+old-layout            error  nabu/tablets/old-layout/.nabu.toml is from the old folder layout
 todo-reminders        18/18 tasks  3 slices  ready to archive

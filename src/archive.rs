@@ -1,14 +1,15 @@
 use crate::error::{Error, Result};
-use crate::tablets::{ARCHIVE_DIR, find_tablet};
+use crate::tablets::{ARCHIVE_DIR, EXTENSION, TabletKind, find_tablet};
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
 
-/// Returns the printed result: the new folder relative to the root.
-/// Moves the whole tablet folder with one `fs::rename`, so a tablet is either fully active or fully
-/// archived. Needs no schema: a tablet with a broken or unknown schema still archives.
+/// Returns the printed result: the new path relative to the root.
+/// Moves the tablet file or the whole stack folder with one `fs::rename`, so a tablet is either
+/// fully active or fully archived. Needs no schema and reads no slice: a tablet with a broken
+/// schema or the old folder layout still archives.
 pub fn run(root: &Path, target: &str) -> Result<String> {
     // Before lookup: `a/b` must not report "unknown tablet" for a slice path.
     if let Some((tablet, _)) = target.split_once('/') {
@@ -18,7 +19,11 @@ pub fn run(root: &Path, target: &str) -> Result<String> {
         ));
     }
     let tablet = find_tablet(root, target)?;
-    let name = format!("{}-{}", today(), tablet.name);
+    let suffix = match tablet.kind {
+        TabletKind::Plain { .. } => EXTENSION,
+        TabletKind::Stacked { .. } => "",
+    };
+    let name = format!("{}-{}{suffix}", today(), tablet.name);
     let shown = format!("{ARCHIVE_DIR}/{name}");
 
     // Created before the existence check on purpose: an existing target implies the archive folder
@@ -32,10 +37,10 @@ pub fn run(root: &Path, target: &str) -> Result<String> {
         )
     })?;
 
-    let target_dir = archive_dir.join(&name);
-    // Required check: `fs::rename` silently replaces an empty target folder on Linux.
+    let target = archive_dir.join(&name);
+    // Required check: `fs::rename` silently replaces an empty target folder or any target file on Linux.
     // `symlink_metadata` so a dangling symlink counts as existing too.
-    match fs::symlink_metadata(&target_dir) {
+    match fs::symlink_metadata(&target) {
         Ok(_) => {
             return Err(Error::new(
                 format!("{shown} already exists"),
@@ -52,10 +57,10 @@ pub fn run(root: &Path, target: &str) -> Result<String> {
     }
 
     // `nabu/` lives in one repo, so source and target share a file system and the rename is atomic.
-    fs::rename(&tablet.dir, &target_dir).map_err(|err| {
+    fs::rename(tablet.path(), &target).map_err(|err| {
         Error::new(
             format!("cannot move {} to {shown}: {err}", tablet.shown()),
-            "check the folder permissions and rerun",
+            "check the permissions and rerun",
         )
     })?;
     Ok(shown)

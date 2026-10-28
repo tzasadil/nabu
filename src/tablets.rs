@@ -1,16 +1,7 @@
 use crate::error::{Error, Result};
-use crate::schema::ResolvedSchema;
-use crate::toml_file::parse_toml;
-use serde::{Deserialize, Serialize};
+use crate::schema::{ResolvedSchema, StackTemplate};
 use std::fs;
 use std::path::{Path, PathBuf};
-
-/// `.nabu.toml` of a tablet. Slices have none and inherit the tablet's schema.
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct TabletFile {
-    pub schema: String,
-}
 
 #[derive(Debug, Clone, Copy)]
 pub enum NameKind {
@@ -63,7 +54,7 @@ fn suggest_name(kind: NameKind, name: &str) -> String {
 }
 
 /// Splits `<tablet>` or `<tablet>/<slice>`. Callers validate the names:
-/// `new` needs valid ones, `status` accepts any existing folder.
+/// `new` needs valid ones, lookup rejects invalid existing ones.
 /// `command` only shapes the fix, so each command suggests itself.
 pub fn split_target<'a>(target: &'a str, command: &str) -> Result<(&'a str, Option<&'a str>)> {
     let parts: Vec<&str> = target.split('/').collect();
@@ -77,64 +68,91 @@ pub fn split_target<'a>(target: &'a str, command: &str) -> Result<(&'a str, Opti
     }
 }
 
+/// Tablet and slice files are Markdown. The extension is fixed, so a name maps to one file.
+pub const EXTENSION: &str = ".md";
+
 #[derive(Debug)]
 pub struct Tablet {
     pub name: String,
-    pub dir: PathBuf,
+    pub kind: TabletKind,
+}
+
+/// The shape on disk decides the kind: a file is plain, a folder is stacked.
+#[derive(Debug)]
+pub enum TabletKind {
+    /// `nabu/tablets/<name>.md`, the artifact itself.
+    Plain { file: PathBuf },
+    /// `nabu/tablets/<name>/` with the stack file and one `<N>-<slice>.md` per slice.
+    Stacked { dir: PathBuf },
 }
 
 impl Tablet {
-    /// The folder as messages print it (relative to the root).
+    /// The file or folder as messages print it (relative to the root).
     pub fn shown(&self) -> String {
-        format!("nabu/tablets/{}", self.name)
+        match self.kind {
+            TabletKind::Plain { .. } => format!("nabu/tablets/{}{EXTENSION}", self.name),
+            TabletKind::Stacked { .. } => format!("nabu/tablets/{}", self.name),
+        }
+    }
+
+    pub fn path(&self) -> &Path {
+        match &self.kind {
+            TabletKind::Plain { file } => file,
+            TabletKind::Stacked { dir } => dir,
+        }
+    }
+
+    /// The stack folder, or a refusal for a plain tablet or a folder in the old layout.
+    /// One owner for `new`, `status`, and `instructions`, so they never disagree about which tablets have slices.
+    /// The old-layout check lives here, before any schema check: an unconverted folder read as a
+    /// stack would hide its tasks. `archive` skips it on purpose, so an old tablet still archives.
+    pub fn require_stacked(&self) -> Result<&Path> {
+        match &self.kind {
+            TabletKind::Stacked { dir } => {
+                let marker = format!("{}/.nabu.toml", self.shown());
+                if fs::symlink_metadata(dir.join(".nabu.toml")).is_ok() {
+                    return Err(Error::new(
+                        format!("{marker} is from the old folder layout"),
+                        format!(
+                            "plain tablet: move its blueprint.md to nabu/tablets/{name}{EXTENSION} and delete the folder; stack: make each slice folder one file {shown}/<N>-<slice>{EXTENSION}, then delete every .nabu.toml",
+                            name = self.name,
+                            shown = self.shown()
+                        ),
+                    ));
+                }
+                Ok(dir)
+            }
+            TabletKind::Plain { .. } => Err(Error::new(
+                format!(
+                    "tablet \"{}\" is not stacked: {} is one file",
+                    self.name,
+                    self.shown()
+                ),
+                format!(
+                    "move {} to nabu/tablets/{}/1-<slice>{EXTENSION} to make it a stack",
+                    self.shown(),
+                    self.name
+                ),
+            )),
+        }
     }
 }
 
-/// The stack file name when the tablet is stacked: the schema has a `stack` key and the file exists.
-/// `None` for a plain tablet. Only "not found" means plain: a stack file that is not a regular
-/// file, or cannot be read, is an error => its slices never vanish silently.
-pub fn stack_file<'a>(tablet: &Tablet, resolved: &'a ResolvedSchema) -> Result<Option<&'a str>> {
-    let Some(stack) = &resolved.stack else {
-        return Ok(None);
-    };
-    let shown = format!("{}/{}", tablet.shown(), stack.file);
-    match fs::metadata(tablet.dir.join(&stack.file)) {
-        Ok(meta) if meta.is_file() => Ok(Some(&stack.file)),
-        Ok(_) => Err(Error::new(
-            format!("{shown} is not a regular file"),
-            format!("replace {shown} with the stack file"),
-        )),
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(err) => Err(Error::new(
-            format!("cannot read {shown}: {err}"),
-            format!("check the permissions of {shown}"),
-        )),
-    }
-}
-
-/// `stack_file` for commands that need slices: a plain tablet is a refusal.
-/// One owner for `new` and `status`, so they never disagree about which tablets have slices.
-pub fn require_stack_file<'a>(tablet: &Tablet, resolved: &'a ResolvedSchema) -> Result<&'a str> {
-    if let Some(file) = stack_file(tablet, resolved)? {
-        return Ok(file);
-    }
-    Err(match &resolved.stack {
-        None => Error::new(
+/// The stack template of a stacked tablet. A stack folder under a schema without a `stack` key
+/// is an error, not a plain tablet: the shape on disk, not the schema, decides the kind.
+pub fn require_stack_template<'a>(
+    tablet: &Tablet,
+    resolved: &'a ResolvedSchema,
+) -> Result<&'a StackTemplate> {
+    tablet.require_stacked()?;
+    resolved.stack.as_ref().ok_or_else(|| {
+        Error::new(
             format!(
-                "tablet \"{}\" is not stacked: {} has no `stack` key",
+                "tablet \"{}\" is a stack folder, but {} has no `stack` key",
                 tablet.name, resolved.path
             ),
             format!("add stack = \"stack.md\" to {}", resolved.path),
-        ),
-        Some(stack) => Error::new(
-            format!(
-                "tablet \"{}\" is not stacked: {}/{} is missing",
-                tablet.name,
-                tablet.shown(),
-                stack.file
-            ),
-            format!("add {}/{}", tablet.shown(), stack.file),
-        ),
+        )
     })
 }
 
@@ -156,23 +174,69 @@ pub fn listing<'a>(names: impl IntoIterator<Item = &'a str>) -> String {
 }
 
 /// Active tablets only: `nabu/archive/` is never searched and never listed.
+/// Every folder and every `.md` file is a tablet name, even an invalid one: lookup rejects it, so
+/// `list` shows it as an error row instead of hiding a stray file. Other files are ignored.
 pub fn list_tablets(root: &Path) -> Result<Vec<String>> {
-    let dir = tablets_dir(root);
-    let mut names = subfolders(&dir, "nabu/tablets")?;
-    // Hidden folders are never tablets: the name rule forbids a leading dot.
-    names.retain(|name| !name.starts_with('.'));
+    let mut names: Vec<String> = entries(&tablets_dir(root), "nabu/tablets")?
+        .into_iter()
+        .filter_map(|(name, path)| {
+            if path.is_dir() {
+                Some(name)
+            } else {
+                name.strip_suffix(EXTENSION).map(str::to_string)
+            }
+        })
+        .collect();
+    names.sort();
+    // `<name>.md` next to `<name>/` is one name: lookup reports the clash.
+    names.dedup();
     Ok(names)
 }
 
 /// The error lists existing tablets so a typo shows the right name at once.
 pub fn find_tablet(root: &Path, name: &str) -> Result<Tablet> {
-    let dir = tablets_dir(root).join(name);
+    let base = tablets_dir(root);
     // `list_tablets` hides dot names, and `.`/`..` would resolve to folders that are not tablets.
-    if !name.is_empty() && !name.starts_with('.') && dir.is_dir() {
-        return Ok(Tablet {
-            name: name.to_string(),
-            dir,
-        });
+    if !name.is_empty() && !name.starts_with('.') {
+        let shown_file = format!("nabu/tablets/{name}{EXTENSION}");
+        let file = base.join(format!("{name}{EXTENSION}"));
+        let dir = base.join(name);
+        let has_file = match fs::metadata(&file) {
+            Ok(meta) if meta.is_file() => true,
+            Ok(_) => {
+                return Err(Error::new(
+                    format!("{shown_file} is not a regular file"),
+                    format!("replace {shown_file} with the tablet file"),
+                ));
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => false,
+            Err(err) => {
+                return Err(Error::new(
+                    format!("cannot read {shown_file}: {err}"),
+                    format!("check the permissions of {shown_file}"),
+                ));
+            }
+        };
+        let kind = match (has_file, dir.is_dir()) {
+            (true, true) => {
+                return Err(Error::new(
+                    format!("tablet \"{name}\" is both {shown_file} and nabu/tablets/{name}/"),
+                    format!(
+                        "keep one: move {shown_file} into nabu/tablets/{name}/ as a slice, or remove it"
+                    ),
+                ));
+            }
+            (true, false) => Some(TabletKind::Plain { file }),
+            (false, true) => Some(TabletKind::Stacked { dir }),
+            (false, false) => None,
+        };
+        if let Some(kind) = kind {
+            validate_name(NameKind::Tablet, name)?;
+            return Ok(Tablet {
+                name: name.to_string(),
+                kind,
+            });
+        }
     }
     let existing = list_tablets(root)?;
     Err(Error::new(
@@ -184,67 +248,66 @@ pub fn find_tablet(root: &Path, name: &str) -> Result<Tablet> {
     ))
 }
 
-/// Error paths are relative to the root, like every other printed path.
-pub fn read_tablet_file(tablet: &Tablet) -> Result<TabletFile> {
-    let path = tablet.dir.join(".nabu.toml");
-    let shown = format!("nabu/tablets/{}/.nabu.toml", tablet.name);
-    let text = fs::read_to_string(&path).map_err(|err| {
-        Error::new(
-            format!("cannot read {shown}: {err}"),
-            format!("create {shown} containing schema = \"<name>\""),
-        )
-    })?;
-    parse_toml(&shown, &text)
-}
-
 #[derive(Debug, PartialEq)]
 pub struct Slice {
     pub number: u64,
     pub name: String,
-    /// Folder name, `<N>-<name>`.
-    pub folder: String,
+    /// `<N>-<name>`: the file name without the extension.
+    pub stem: String,
 }
 
-/// Subfolders named `<N>-<slice>` that hold a `.nabu.toml` marker. Other subfolders are not slices.
-/// Only a missing marker means "not a slice": an unreadable or non-file marker is an error,
-/// because dropping the slice would hide its tasks from `status` and could fake "ready to archive".
+impl Slice {
+    pub fn file_name(&self) -> String {
+        format!("{}{EXTENSION}", self.stem)
+    }
+}
+
+/// Files named `<N>-<slice>.md` in the stack folder, ordered by number. Entries that do not start
+/// with a digit (the stack file, notes, asset folders) are ignored. Any other entry that starts with
+/// a digit is an error: a slice that silently drops out would hide its tasks from `status` and could
+/// fake "ready to archive". That covers old `<N>-<slice>/` slice folders too.
 pub fn list_slices(tablet: &Tablet) -> Result<Vec<Slice>> {
+    let dir = tablet.require_stacked()?;
     let shown = tablet.shown();
     let mut slices = Vec::new();
-    for folder in subfolders(&tablet.dir, &shown)? {
-        let Some((number, name)) = split_slice_folder(&folder) else {
+    for (entry, path) in entries(dir, &shown)? {
+        if !entry.starts_with(|c: char| c.is_ascii_digit()) {
             continue;
-        };
-        let marker = tablet.dir.join(&folder).join(".nabu.toml");
-        if has_marker(&marker, &format!("{shown}/{folder}/.nabu.toml"))? {
-            slices.push(Slice {
-                number,
-                name: name.to_string(),
-                folder,
-            });
         }
+        let entry_shown = format!("{shown}/{entry}");
+        if path.is_dir() {
+            return Err(Error::new(
+                format!("{entry_shown} is from the old folder layout"),
+                format!(
+                    "make each slice folder one file {shown}/<N>-<slice>{EXTENSION}, then delete every .nabu.toml"
+                ),
+            ));
+        }
+        let Some((stem, (number, name))) = entry
+            .strip_suffix(EXTENSION)
+            .and_then(|stem| Some((stem, split_slice_stem(stem)?)))
+            .filter(|_| path.is_file())
+        else {
+            return Err(Error::new(
+                format!("{entry_shown} is not a slice file"),
+                format!(
+                    "rename it to <N>-<slice>{EXTENSION}: whole N, then a lowercase name that starts with a letter"
+                ),
+            ));
+        };
+        // The stem as on disk, not rebuilt from the number: `01-a.md` must not be read as `1-a.md`.
+        slices.push(Slice {
+            number,
+            name: name.to_string(),
+            stem: stem.to_string(),
+        });
     }
     slices.sort_by_key(|slice| slice.number);
     Ok(slices)
 }
 
-fn has_marker(path: &Path, shown: &str) -> Result<bool> {
-    match fs::metadata(path) {
-        Ok(meta) if meta.is_file() => Ok(true),
-        Ok(_) => Err(Error::new(
-            format!("{shown} is not a regular file"),
-            format!("replace {shown} with an empty file"),
-        )),
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(false),
-        Err(err) => Err(Error::new(
-            format!("cannot read {shown}: {err}"),
-            format!("check the permissions of {shown}"),
-        )),
-    }
-}
-
-fn split_slice_folder(folder: &str) -> Option<(u64, &str)> {
-    let (number, name) = folder.split_once('-')?;
+fn split_slice_stem(stem: &str) -> Option<(u64, &str)> {
+    let (number, name) = stem.split_once('-')?;
     if number.is_empty() || !number.chars().all(|c| c.is_ascii_digit()) {
         return None;
     }
@@ -258,8 +321,8 @@ pub fn find_slice<'a>(tablet: &Tablet, slices: &'a [Slice], key: &str) -> Result
             .iter()
             .filter(|slice| key.parse() == Ok(slice.number))
             .collect()
-    } else if split_slice_folder(key).is_some() {
-        slices.iter().filter(|slice| slice.folder == key).collect()
+    } else if split_slice_stem(key).is_some() {
+        slices.iter().filter(|slice| slice.stem == key).collect()
     } else {
         slices.iter().filter(|slice| slice.name == key).collect()
     };
@@ -269,7 +332,7 @@ pub fn find_slice<'a>(tablet: &Tablet, slices: &'a [Slice], key: &str) -> Result
             format!(
                 "unknown slice \"{key}\" in tablet \"{}\"; existing slices: {}",
                 tablet.name,
-                listing(slices.iter().map(|s| s.folder.as_str()))
+                listing(slices.iter().map(|s| s.stem.as_str()))
             ),
             format!(
                 "use {}/<N>, {}/<slice> or {}/<N>-<slice>",
@@ -278,68 +341,72 @@ pub fn find_slice<'a>(tablet: &Tablet, slices: &'a [Slice], key: &str) -> Result
         )),
         many => Err(Error::new(
             format!(
-                "slice \"{key}\" in tablet \"{}\" matches several folders: {}",
+                "slice \"{key}\" in tablet \"{}\" matches several files: {}",
                 tablet.name,
-                listing(many.iter().map(|s| s.folder.as_str()))
+                listing(many.iter().map(|s| s.stem.as_str()))
             ),
-            "rename the duplicate folders so every number and name is unique",
+            "rename the duplicate files so every number and name is unique",
         )),
     }
 }
 
+/// Names and paths of the entries in `dir`, sorted, hidden ones skipped. A missing folder is empty.
 /// `shown` is the folder as messages print it (relative to the root).
-fn subfolders(dir: &Path, shown: &str) -> Result<Vec<String>> {
-    let entries = match fs::read_dir(dir) {
-        Ok(entries) => entries,
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(err) => {
-            return Err(Error::new(
-                format!("cannot read {shown}: {err}"),
-                format!("check the permissions of {shown}"),
-            ));
-        }
-    };
+fn entries(dir: &Path, shown: &str) -> Result<Vec<(String, PathBuf)>> {
     let read_error = |err: std::io::Error| {
         Error::new(
             format!("cannot read {shown}: {err}"),
             format!("check the permissions of {shown}"),
         )
     };
-    let mut names = Vec::new();
-    for entry in entries {
+    let listing = match fs::read_dir(dir) {
+        Ok(listing) => listing,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(err) => return Err(read_error(err)),
+    };
+    let mut found = Vec::new();
+    for entry in listing {
         let entry = entry.map_err(read_error)?;
-        if !entry.path().is_dir() {
-            continue;
-        }
         let name = entry.file_name().into_string().map_err(|name| {
             Error::new(
-                format!("{shown} holds a folder whose name is not UTF-8: {name:?}"),
-                format!("rename or remove that folder in {shown}"),
+                format!("{shown} holds an entry whose name is not UTF-8: {name:?}"),
+                format!("rename or remove that entry in {shown}"),
             )
         })?;
-        names.push(name);
+        if name.starts_with('.') {
+            continue;
+        }
+        found.push((name, entry.path()));
     }
-    names.sort();
-    Ok(names)
+    found.sort();
+    Ok(found)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn tablet_with(folders: &[&str]) -> (tempfile::TempDir, Tablet) {
+    /// A stacked tablet `t` holding the given files, each empty.
+    fn stack_with(files: &[&str]) -> (tempfile::TempDir, Tablet) {
         let tmp = tempfile::tempdir().unwrap();
         let dir = tmp.path().join("nabu/tablets/t");
-        for folder in folders {
-            fs::create_dir_all(dir.join(folder)).unwrap();
-            fs::write(dir.join(folder).join(".nabu.toml"), "").unwrap();
-        }
         fs::create_dir_all(&dir).unwrap();
+        for file in files {
+            fs::write(dir.join(file), "").unwrap();
+        }
         let tablet = Tablet {
             name: "t".into(),
-            dir,
+            kind: TabletKind::Stacked { dir },
         };
         (tmp, tablet)
+    }
+
+    fn stems(tablet: &Tablet) -> Vec<String> {
+        list_slices(tablet)
+            .unwrap()
+            .into_iter()
+            .map(|s| s.stem)
+            .collect()
     }
 
     #[test]
@@ -372,36 +439,81 @@ mod tests {
     }
 
     #[test]
-    fn slices_are_numbered_folders_ordered_by_number() {
-        let (_tmp, tablet) =
-            tablet_with(&["10-last", "2-second", "1-first", "notes", "x-1", "3-Bad"]);
-        let folders: Vec<_> = list_slices(&tablet)
-            .unwrap()
-            .into_iter()
-            .map(|s| s.folder)
-            .collect();
-        assert_eq!(folders, ["1-first", "2-second", "10-last"]);
+    fn slices_are_numbered_files_ordered_by_number() {
+        let (_tmp, tablet) = stack_with(&[
+            "10-last.md",
+            "2-second.md",
+            "1-first.md",
+            "stack.md",
+            "notes.md",
+            "x-1.md",
+        ]);
+        assert_eq!(stems(&tablet), ["1-first", "2-second", "10-last"]);
     }
 
     #[test]
-    fn slice_shaped_folder_without_marker_is_not_a_slice() {
-        let (_tmp, tablet) = tablet_with(&["1-first"]);
-        fs::create_dir(tablet.dir.join("2-unmarked")).unwrap();
-        let folders: Vec<_> = list_slices(&tablet)
-            .unwrap()
-            .into_iter()
-            .map(|s| s.folder)
-            .collect();
-        assert_eq!(folders, ["1-first"]);
+    fn slice_like_name_that_breaks_the_rule_is_an_error_naming_it() {
+        for bad in [
+            "1-First.md",
+            "3.5-x.md",
+            "1-a.markdown",
+            "1first.md",
+            "2-.md",
+        ] {
+            let (_tmp, tablet) = stack_with(&["1-ok.md", bad]);
+            let err = list_slices(&tablet).unwrap_err().to_string();
+            assert!(
+                err.contains(&format!("nabu/tablets/t/{bad} is not a slice file")),
+                "{bad}: {err}"
+            );
+        }
+    }
+
+    #[test]
+    fn zero_padded_slice_keeps_its_file_name() {
+        let (_tmp, tablet) = stack_with(&["01-first.md", "2-second.md"]);
+        let slices = list_slices(&tablet).unwrap();
+        assert_eq!(slices[0].file_name(), "01-first.md");
+        assert_eq!(find_slice(&tablet, &slices, "1").unwrap().stem, "01-first");
+    }
+
+    #[test]
+    fn old_layout_is_an_error_not_an_empty_stack() {
+        // An old plain tablet: a marker and a blueprint, no slices.
+        let (_tmp, tablet) = stack_with(&[".nabu.toml", "blueprint.md"]);
+        let err = list_slices(&tablet).unwrap_err().to_string();
+        assert!(
+            err.contains("nabu/tablets/t/.nabu.toml is from the old folder layout"),
+            "{err}"
+        );
+        assert!(
+            err.contains("move its blueprint.md to nabu/tablets/t.md"),
+            "{err}"
+        );
+        let (_tmp, tablet) = stack_with(&["stack.md"]);
+        fs::create_dir(tablet.path().join("1-first")).unwrap();
+        let err = list_slices(&tablet).unwrap_err().to_string();
+        assert!(
+            err.contains("nabu/tablets/t/1-first is from the old folder layout"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn slice_file_that_is_a_folder_is_an_error_naming_it() {
+        let (_tmp, tablet) = stack_with(&[]);
+        fs::create_dir(tablet.path().join("1-first.md")).unwrap();
+        let err = list_slices(&tablet).unwrap_err().to_string();
+        assert!(err.contains("nabu/tablets/t/1-first.md"), "{err}");
     }
 
     #[test]
     fn slice_lookup_forms() {
-        let (_tmp, tablet) = tablet_with(&["1-first", "2-second"]);
+        let (_tmp, tablet) = stack_with(&["1-first.md", "2-second.md"]);
         let slices = list_slices(&tablet).unwrap();
         for key in ["2", "02", "second", "2-second"] {
             assert_eq!(
-                find_slice(&tablet, &slices, key).unwrap().folder,
+                find_slice(&tablet, &slices, key).unwrap().stem,
                 "2-second",
                 "{key}"
             );
@@ -410,7 +522,7 @@ mod tests {
 
     #[test]
     fn unknown_slice_lists_slices() {
-        let (_tmp, tablet) = tablet_with(&["1-first", "2-second"]);
+        let (_tmp, tablet) = stack_with(&["1-first.md", "2-second.md"]);
         let slices = list_slices(&tablet).unwrap();
         for key in ["3", "third", "1-second"] {
             let err = find_slice(&tablet, &slices, key).unwrap_err().to_string();
@@ -418,70 +530,108 @@ mod tests {
         }
     }
 
-    #[test]
-    fn unknown_tablet_lists_tablets_without_archive() {
+    fn root_with(files: &[&str], dirs: &[&str]) -> tempfile::TempDir {
         let tmp = tempfile::tempdir().unwrap();
-        for dir in [
-            "nabu/tablets/b",
-            "nabu/tablets/a",
-            "nabu/archive/2026-01-01-gone",
-        ] {
+        for dir in dirs {
             fs::create_dir_all(tmp.path().join(dir)).unwrap();
         }
+        for file in files {
+            let path = tmp.path().join(file);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, "").unwrap();
+        }
+        tmp
+    }
+
+    #[test]
+    fn file_is_plain_and_folder_is_stacked() {
+        let tmp = root_with(&["nabu/tablets/a.md"], &["nabu/tablets/b"]);
+        let a = find_tablet(tmp.path(), "a").unwrap();
+        assert!(matches!(a.kind, TabletKind::Plain { .. }));
+        assert_eq!(a.shown(), "nabu/tablets/a.md");
+        let b = find_tablet(tmp.path(), "b").unwrap();
+        assert!(matches!(b.kind, TabletKind::Stacked { .. }));
+        assert_eq!(b.shown(), "nabu/tablets/b");
+        assert!(a.require_stacked().is_err());
+    }
+
+    #[test]
+    fn list_holds_md_files_and_folders_once_each() {
+        let tmp = root_with(
+            &[
+                "nabu/tablets/a.md",
+                "nabu/tablets/c.md",
+                "nabu/tablets/notes.txt",
+                "nabu/tablets/.hidden.md",
+            ],
+            &[
+                "nabu/tablets/b",
+                "nabu/tablets/c",
+                "nabu/archive/2026-01-01-gone",
+            ],
+        );
+        assert_eq!(list_tablets(tmp.path()).unwrap(), ["a", "b", "c"]);
+    }
+
+    #[test]
+    fn file_and_folder_of_one_name_is_an_error() {
+        let tmp = root_with(&["nabu/tablets/c.md"], &["nabu/tablets/c"]);
+        let err = find_tablet(tmp.path(), "c").unwrap_err().to_string();
+        assert!(
+            err.contains("tablet \"c\" is both nabu/tablets/c.md and nabu/tablets/c/"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn invalid_tablet_file_name_is_an_error_not_a_tablet() {
+        let tmp = root_with(&["nabu/tablets/README.md"], &[]);
+        let err = find_tablet(tmp.path(), "README").unwrap_err().to_string();
+        assert!(err.contains("invalid tablet name \"README\""), "{err}");
+    }
+
+    #[test]
+    fn tablet_file_that_is_a_folder_is_an_error_naming_it() {
+        let tmp = root_with(&[], &["nabu/tablets/a.md"]);
+        let err = find_tablet(tmp.path(), "a").unwrap_err().to_string();
+        assert!(
+            err.contains("nabu/tablets/a.md is not a regular file"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn unknown_tablet_lists_tablets_without_archive() {
+        let tmp = root_with(
+            &["nabu/tablets/b.md"],
+            &["nabu/tablets/a", "nabu/archive/2026-01-01-gone"],
+        );
         let err = find_tablet(tmp.path(), "gone").unwrap_err().to_string();
         assert!(err.contains("existing tablets: a, b"), "{err}");
         assert!(!err.contains("2026"), "{err}");
     }
 
-    #[test]
-    fn marker_that_is_not_a_file_is_an_error_naming_it() {
-        let (_tmp, tablet) = tablet_with(&["1-first"]);
-        let marker = tablet.dir.join("1-first/.nabu.toml");
-        fs::remove_file(&marker).unwrap();
-        fs::create_dir(&marker).unwrap();
-        let err = list_slices(&tablet).unwrap_err().to_string();
-        assert!(err.contains("nabu/tablets/t/1-first/.nabu.toml"), "{err}");
-    }
-
     #[cfg(unix)]
     #[test]
-    fn non_utf8_folder_name_is_an_error_naming_the_parent() {
+    fn non_utf8_entry_name_is_an_error_naming_the_parent() {
         use std::os::unix::ffi::OsStrExt;
-        let (_tmp, tablet) = tablet_with(&["1-first"]);
-        let odd = std::ffi::OsStr::from_bytes(b"2-\xff");
-        fs::create_dir(tablet.dir.join(odd)).unwrap();
+        let (_tmp, tablet) = stack_with(&["1-first.md"]);
+        let odd = std::ffi::OsStr::from_bytes(b"2-\xff.md");
+        fs::write(tablet.path().join(odd), "").unwrap();
         let err = list_slices(&tablet).unwrap_err().to_string();
-        assert!(err.contains("nabu/tablets/t holds a folder"), "{err}");
+        assert!(err.contains("nabu/tablets/t holds an entry"), "{err}");
     }
 
-    fn stacked_schema() -> ResolvedSchema {
+    #[test]
+    fn stack_folder_under_a_schema_without_stack_key_is_an_error() {
         let layers = crate::layers::Layers::load(Path::new("/nonexistent"), None).unwrap();
-        crate::schema::resolve(&layers, "specless", "nabu/config.toml").unwrap()
-    }
-
-    #[test]
-    fn stack_file_is_none_only_when_there_is_no_key_or_no_file() {
-        let (_tmp, tablet) = tablet_with(&[]);
-        let resolved = stacked_schema();
-        assert_eq!(stack_file(&tablet, &resolved).unwrap(), None);
-        fs::write(tablet.dir.join("stack.md"), "x").unwrap();
-        assert_eq!(stack_file(&tablet, &resolved).unwrap(), Some("stack.md"));
-        let mut no_key = stacked_schema();
-        no_key.stack = None;
-        assert_eq!(stack_file(&tablet, &no_key).unwrap(), None);
-    }
-
-    #[test]
-    fn stack_file_that_is_a_folder_is_an_error_not_a_plain_tablet() {
-        let (_tmp, tablet) = tablet_with(&[]);
-        fs::create_dir(tablet.dir.join("stack.md")).unwrap();
-        let err = stack_file(&tablet, &stacked_schema())
+        let mut resolved = crate::schema::resolve(&layers, "specless", "nabu/config.toml").unwrap();
+        let (_tmp, tablet) = stack_with(&[]);
+        assert!(require_stack_template(&tablet, &resolved).is_ok());
+        resolved.stack = None;
+        let err = require_stack_template(&tablet, &resolved)
             .unwrap_err()
             .to_string();
-        assert!(
-            err.contains("nabu/tablets/t/stack.md is not a regular file"),
-            "{err}"
-        );
-        assert!(require_stack_file(&tablet, &stacked_schema()).is_err());
+        assert!(err.contains("has no `stack` key"), "{err}");
     }
 }

@@ -64,30 +64,21 @@ impl Config {
         })
     }
 
-    /// A key that is no artifact id of the tablet's schema would never be served, so a typo fails loudly.
-    /// Per tablet, not at load: tablets may use different schemas.
+    /// A key that is not the schema's artifact id would never be served, so a typo fails loudly.
+    /// Checked by the commands that serve prompts, not at load: a bad key must not block `new` or `list`.
     pub fn check_rules_keys(&self, schema_name: &str, resolved: &ResolvedSchema) -> Result<()> {
-        let ids: Vec<&str> = resolved
-            .schema
-            .artifacts
-            .iter()
-            .map(|artifact| artifact.id.as_str())
-            .collect();
-        let Some((key, files)) = self
-            .rule_sources
-            .iter()
-            .find(|(key, _)| !ids.contains(&key.as_str()))
+        let id = resolved.schema.artifact.id.as_str();
+        let Some((key, files)) = self.rule_sources.iter().find(|(key, _)| key.as_str() != id)
         else {
             return Ok(());
         };
         let files = files.join(", ");
         Err(Error::new(
             format!(
-                "{files} sets [rules] \"{key}\", which is no artifact of schema \"{schema_name}\" ({}); artifacts: {}",
+                "{files} sets [rules] \"{key}\", which is not the artifact of schema \"{schema_name}\" ({}); artifact: {id}",
                 resolved.path,
-                ids.join(", ")
             ),
-            format!("rename \"{key}\" to an artifact id, or remove it, in {files}"),
+            format!("rename \"{key}\" to \"{id}\", or remove it, in {files}"),
         ))
     }
 }
@@ -151,13 +142,10 @@ tasks = ["3", "4"]
     }
 
     const SCHEMA: &str = r#"name = "s"
-[[artifacts]]
+[artifact]
 id = "a"
-generates = "a.md"
 template = "t.md"
 [build]
-requires = []
-tracks = "a.md"
 "#;
 
     #[test]
@@ -186,7 +174,7 @@ tracks = "a.md"
             err.contains("schema \"s\" (nabu/schemas/s/schema.toml)"),
             "{err}"
         );
-        assert!(err.contains("artifacts: a"), "{err}");
+        assert!(err.contains("artifact: a"), "{err}");
     }
 
     #[test]

@@ -1,4 +1,5 @@
 use crate::Outcome;
+use crate::config::Config;
 use crate::error::Result;
 use crate::layers::Layers;
 use crate::report::{self, Layout};
@@ -7,7 +8,7 @@ use crate::tablets::list_tablets;
 use std::path::Path;
 
 /// A broken tablet becomes its own `error` row, so one bad tablet never hides the others.
-pub fn run(root: &Path, layers: &Layers) -> Result<Outcome> {
+pub fn run(root: &Path, layers: &Layers, config: &Config) -> Result<Outcome> {
     let names = list_tablets(root)?;
     if names.is_empty() {
         return Ok(Outcome::ok("no active tablets".to_string()));
@@ -15,7 +16,7 @@ pub fn run(root: &Path, layers: &Layers) -> Result<Outcome> {
     let results: Vec<_> = names
         .into_iter()
         .map(|name| {
-            let row = row(root, layers, &name);
+            let row = row(root, layers, config, &name);
             (name, row)
         })
         .collect();
@@ -36,8 +37,8 @@ pub fn run(root: &Path, layers: &Layers) -> Result<Outcome> {
     })
 }
 
-fn row(root: &Path, layers: &Layers, name: &str) -> Result<Vec<String>> {
-    let tablet = report::read(&report::load(root, layers, name)?)?;
+fn row(root: &Path, layers: &Layers, config: &Config, name: &str) -> Result<Vec<String>> {
+    let tablet = report::read(&report::load(root, layers, config, name)?)?;
     let slices = match &tablet.layout {
         Layout::Plain(_) => String::new(),
         Layout::Stacked { slices, .. } => format!("{} slices", slices.len()),

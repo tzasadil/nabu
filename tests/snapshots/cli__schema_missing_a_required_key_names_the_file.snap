@@ -7,5 +7,5 @@ error: nabu/schemas/specless/schema.toml: TOML parse error at line 1, column 1
   |
 1 | name = "specless"
   | ^
-missing field `build`
+missing field `artifact`
 fix: fix the TOML in nabu/schemas/specless/schema.toml

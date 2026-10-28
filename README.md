@@ -10,7 +10,7 @@
 
 A small CLI for spec-driven development, built around jj and stacked pull requests. Heavily inspired by [OpenSpec](https://github.com/Fission-AI/OpenSpec).
 
-Work is planned in **tablets**. A tablet is one folder that holds the artifacts for one piece of work. Usually that is one `blueprint.md`: its contracts are the build checklist, and its `## Out of scope` holds deferred work.
+Work is planned in **tablets**. A tablet is one Markdown file for one piece of work, `nabu/tablets/<name>.md`: its contracts are the build checklist, and its `## Out of scope` holds deferred work.
 
 ## Built for jj and stacked PRs
 
@@ -39,7 +39,7 @@ nabu init --local    # per project setup
 ## Goals
 
 - **jj native.** Built for [jj](https://github.com/jj-vcs/jj). Git is not required.
-- **Stacks first.** A tablet can hold a `stack.md`. The stack splits the tablet into slices, one subfolder per slice. The `stack.md` template lives with the other templates (`blueprint.md`).
+- **Stacks first.** A stacked tablet is a folder with a `stack.md`. The stack splits the tablet into slices, one file `<N>-<slice>.md` per slice. The `stack.md` template lives with the blueprint template.
 - **Fully configurable.** Artifacts, templates, and rules come from config.
 - **Global settings and templates.** Set them once in `~/.config/nabu/`. A repo overrides only what differs.
 - **Self-learning.** `nabu-learn` mines past sessions for repeated corrections and friction. It turns them into learned rules and reviewer rules, plus ranked process improvements. Every rule cites the sessions it came from.

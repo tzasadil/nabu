@@ -113,7 +113,7 @@ Context:
 
 Spec mode. Runs last. The blueprint changes only where a decision or contract changed. A changed or new contract is ticked only with proof from a check this run executed, else it stays `- [ ]`. Build records never go into the blueprint.
 
-- Slice-local decisions and gotchas -> this tablet or slice's `blueprint.md`.
+- Slice-local decisions and gotchas -> this tablet or slice file.
 - Deferred scope -> `## Out of scope`, one line per item.
 - Stack slice: gotchas a later slice needs -> `stack.md` `## Cross-cutting Concerns`. The next slice reads only `stack.md`, never this blueprint. Re-read the later slices' `Must include` first. A note that contradicts one gets caught a slice late.
   - jj: `stack.md` lives in the stack revision, not the slice. Move the edit there, then confirm it landed. Without `--keep-emptied` an emptied slice revision is abandoned.
@@ -129,8 +129,8 @@ Spec mode. Runs last. The blueprint changes only where a decision or contract ch
   - Never tag a file that is immutable once applied (applied migrations, generated code). Tag the code that relies on it.
   - A tag states a present-tense constraint or trap that a reader of the code alone needs: deleting it would let a competent editor break something or re-add a rejected option. No history (`stays`, `no longer`, `old`, `retired`), no process reasons (size limits, which slice), no caller list in a callee, one site per decision. Deploy-time notes (release order) go to the PR description. Fails the bar -> `[[none: <why>]]`, no tag.
   - A ticked contract of an earlier slice that this slice made false -> append `[[superseded: <this slice>, <why>]]` to it, in that slice's revision.
-  - Run until clean: `python3 <skill-dir>/scripts/check_markers.py <folder>`. It also checks ticked contract proofs. A proof link that does not resolve -> point it at the test that proves the contract, else set the contract back to `- [ ]`.
-- `## Completion gates`: after the deferred-scope sync above, run `check_markers.py <folder> --tick-gates`. It ticks every gate on a clean run with every contract ticked. A contract left `- [ ]` -> it leaves the gates open: hand off to `/nabu-build` for that contract.
+  - Run until clean: `python3 <skill-dir>/scripts/check_markers.py <file>`, the `tracks:` file of `nabu instructions build <target>`. It also checks ticked contract proofs. A proof link that does not resolve -> point it at the test that proves the contract, else set the contract back to `- [ ]`.
+- `## Completion gates`: after the deferred-scope sync above, run `check_markers.py <file> --tick-gates`. It ticks every gate on a clean run with every contract ticked. A contract left `- [ ]` -> it leaves the gates open: hand off to `/nabu-build` for that contract.
 
 ## Output format
 

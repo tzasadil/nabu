@@ -6,10 +6,11 @@
 
 - jj native. Git optional => no git calls. No commits as a side effect.
 - Term: tablet = one unit of planned work (upstream: change). "Change" means a jj revision only.
-- Layout: `nabu/tablets/<name>/`, archive `nabu/archive/YYYY-MM-DD-<name>/`.
-- Stacks first class. Tablet with `stack.md` -> one subfolder per slice. Every command handles plain and stacked tablets.
+- Layout: plain tablet = one file `nabu/tablets/<name>.md`. Archive `nabu/archive/YYYY-MM-DD-<name>.md`, or the dated folder for a stack.
+- Stacks first class. Stacked tablet = folder `nabu/tablets/<name>/` with `stack.md` and one file `<N>-<slice>.md` per slice. Every command handles plain and stacked tablets.
+- One artifact per schema: a tablet or slice file is the artifact. Tablets carry no metadata: every tablet uses the config `schema`.
 - Configurable. Artifacts, templates, rules come from schema + `config.toml`. No artifact names hard-coded in command logic.
-- Config and schema files are TOML (`config.toml`, `schema.toml`, `.nabu.toml`). Prose is inline.
+- Config and schema files are TOML (`config.toml`, `schema.toml`). Prose is inline.
 - Config layers: built-in (embedded from `defaults/`) -> global `~/.config/nabu/` -> repo `nabu/`. Nearer layer overrides.
 - Templates have one source. Skills fetch them with `nabu instructions` => no template text copied into skills.
 - Deferred work: the blueprint's `## Out of scope`, non-normative, one line per item. Never counted in progress.

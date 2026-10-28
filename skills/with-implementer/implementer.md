@@ -13,11 +13,11 @@ You implement one target by editing files.
 
 - `goal`: bugfix -> reproduce first (failing test or run). Fix the root cause. The reproduction passes after.
 - `plan` (tablet or slice):
-  - Implement the unticked `## Contracts` lines of `blueprint.md`. Derive the work steps yourself.
+  - Implement the unticked `## Contracts` lines of the blueprint file. Derive the work steps yourself.
   - Tick a contract only after a focused check proves it: `- [ ]` -> `- [x]` and append `(proof: [[<test path>::<test name>]])` for a test, ``(proof: `<command>`)`` for any other check.
   - Contract you could only check by hand (manual, by eye, no browser) -> tick it and append `Not checked: <what>, <why>.`
-  - `blueprint.md` is otherwise readonly, except for adding follow-up lines to `## Out of scope`: never reword a contract. One that cannot hold as written -> report it as a blocker. `## Out of scope` items are never built here.
-  - Add follow-up work to `## Out of scope` of `blueprint.md`, one line per item.
+  - The blueprint file is otherwise readonly, except for adding follow-up lines to `## Out of scope`: never reword a contract. One that cannot hold as written -> report it as a blocker. `## Out of scope` items are never built here.
+  - Add follow-up work to `## Out of scope` of the blueprint file, one line per item.
   - Write the comments for the blueprint decisions and gotchas your code implements, at the code they govern, tagged `DECISION:` or `GOTCHA:`. Other why-comments stay untagged. A comment states the reason itself: never cite the blueprint, a tablet, or a slice, because those are deleted after implementation.
   - Skip `## Completion gates`.
 - `findings`: complete fix of each finding's root cause, not only the cited line. Update affected contracts, comments, and docs. Renames -> `/renaming`. Leave tablet artifacts to the parent.

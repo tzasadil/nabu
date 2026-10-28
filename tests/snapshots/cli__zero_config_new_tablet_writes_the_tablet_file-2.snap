@@ -4,6 +4,4 @@ expression: sandbox.tree()
 ---
 nabu/
 nabu/tablets/
-nabu/tablets/demo/
-nabu/tablets/demo/.nabu.toml
-schema = "specless"
+nabu/tablets/demo.md

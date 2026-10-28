@@ -23,7 +23,7 @@ Run `nabu` and write artifacts from the repo root: its paths are root-relative. 
 2. **Scaffold**
    - New plain tablet: `nabu new "<name>"`
    - Stack slices already exist from `nabu-outline`. Target the explicitly named one.
-   - Declared slice with no folder (`nabu status` error) -> scaffold every missing slice in N order. jj: `jj edit <stack-rev>`, `nabu new <tablet>/<slice>`, then `jj new --insert-after <slice N-1 revision, or stack-rev for N=1> -m "<tablet> <N>: <slice>"`. Then edit the target revision.
+   - Declared slice with no slice file (`nabu status` error) -> scaffold every missing slice in N order. jj: `jj edit <stack-rev>`, `nabu new <tablet>/<slice>`, then `jj new --insert-after <slice N-1 revision, or stack-rev for N=1> -m "<tablet> <N>: <slice>"`. Then edit the target revision.
    - `stack.md` is the cross-slice source of truth. jj: it lives in the stack revision. Edit it there, or move a slice-side edit with `jj squash -u --keep-emptied --from @ --to <stack-rev> <path>`. Without `--keep-emptied` an emptied slice revision is abandoned.
 3. **Audit reuse**
    - Standalone: inspect code, `AGENTS.md`, docs, and history yourself (no subagent) for reusable code, near misses, integration points, patterns, conflicts, and real gaps.

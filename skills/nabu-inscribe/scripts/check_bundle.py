@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Mechanical bundle check for one nabu folder (a plain tablet or one slice), run before the plan reviewers.
+"""Mechanical bundle check for one nabu artifact file (a plain tablet or one slice), run before the plan reviewers.
 
 Why: the artifacts reviewer kept spending findings on defects a script can see
 (L15: paths that do not resolve, L16: `UNCERTAIN` premises outside Gotchas, stray
 checkboxes that count as progress). Catching them first leaves the reviewer for
 judgment calls.
 
-Usage: check_bundle.py <folder>
-Exit 1 when any error is printed, 2 when the folder has no blueprint.md (a stacked tablet root or a typo). Warnings never fail the run.
+Usage: check_bundle.py <file>
+Exit 1 when any error is printed, 2 when the path is no file (a stack folder or a typo). Warnings never fail the run.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ BACKTICK_RE = re.compile(r"`([^`\n]+)`")
 # A narrower pattern would let a box pass this check that still counts as progress.
 BOX_RE = re.compile(r"^\s*[-*+] \[[ xX]\]")
 PLACEHOLDER_RE = re.compile(r"^\s*[-*+] \[[ xX]\]\s*<[^>]*>\s*$")
-# Only these sections may hold checkboxes: every box in the blueprint is a tracked task.
+# Only these sections may hold checkboxes: every box in the file is a tracked task.
 BOX_SECTIONS = ("contracts", "completion gates")
 # jj change IDs use the k-z alphabet. 8+ chars keeps short words out.
 CHANGE_ID_RE = re.compile(r"^[k-z]{8,32}$")
@@ -39,7 +39,6 @@ SKIP_DIRS = {".git", ".jj", "node_modules", "dist", "build", "target", ".next", 
 @dataclass(frozen=True)
 class Issue:
     level: str  # "error" | "warning"
-    file: str
     line: int
     message: str
 
@@ -106,9 +105,9 @@ def check_paths(blueprint: str, bases: list[Path], suffixes: set[str]) -> list[I
             # Contracts state outcomes, so "`src/foo.rs` exports X" may name a file the build creates.
             # Its folder must exist: a missing folder is a typo or a stale premise.
             if parent_exists:
-                issues.append(Issue("warning", "blueprint.md", n, f"path does not exist yet: `{token}` (new file?)"))
+                issues.append(Issue("warning", n, f"path does not exist yet: `{token}` (new file?)"))
                 continue
-            issues.append(Issue("error", "blueprint.md", n, f"path does not resolve: `{token}`"))
+            issues.append(Issue("error", n, f"path does not resolve: `{token}`"))
     return issues
 
 
@@ -117,7 +116,7 @@ def check_change_ids(blueprint: str, resolve_id) -> list[Issue]:
     for n, line in enumerate(blueprint.splitlines(), 1):
         for token in BACKTICK_RE.findall(line):
             if CHANGE_ID_RE.match(token) and not resolve_id(token):
-                issues.append(Issue("error", "blueprint.md", n, f"jj change ID does not resolve: `{token}`"))
+                issues.append(Issue("error", n, f"jj change ID does not resolve: `{token}`"))
     return issues
 
 
@@ -128,7 +127,7 @@ def check_uncertain(blueprint: str) -> list[Issue]:
             continue
         for offset, line in enumerate(body.splitlines(), 1):
             if "UNCERTAIN" in line:
-                issues.append(Issue("error", "blueprint.md", start + offset, f"`UNCERTAIN` outside Gotchas (section: {heading or 'preamble'})"))
+                issues.append(Issue("error", start + offset, f"`UNCERTAIN` outside Gotchas (section: {heading or 'preamble'})"))
     return issues
 
 
@@ -145,29 +144,29 @@ def check_boxes(blueprint: str) -> list[Issue]:
                 continue
             n = start + offset
             if not owner:
-                issues.append(Issue("error", "blueprint.md", n, f"checkbox outside Contracts and Completion gates counts as a task (section: {heading or 'preamble'})"))
+                issues.append(Issue("error", n, f"checkbox outside Contracts and Completion gates counts as a task (section: {heading or 'preamble'})"))
             elif PLACEHOLDER_RE.match(line):
-                issues.append(Issue("error", "blueprint.md", n, "template placeholder checkbox counts as a pending task"))
+                issues.append(Issue("error", n, "template placeholder checkbox counts as a pending task"))
             else:
                 counts[owner] += 1
     for name in BOX_SECTIONS:
         title = name.capitalize()
         if name not in present:
-            issues.append(Issue("error", "blueprint.md", 0, f"missing `## {title}` section"))
+            issues.append(Issue("error", 0, f"missing `## {title}` section"))
         elif not counts[name]:
-            issues.append(Issue("error", "blueprint.md", 0, f"`## {title}` has no checkbox"))
+            issues.append(Issue("error", 0, f"`## {title}` has no checkbox"))
     return issues
 
 
 # --- effectful shell ---------------------------------------------------------
 
 
-def repo_root(folder: Path) -> Path:
+def repo_root(path: Path) -> Path:
     """Same rule as the CLI. A bare `nabu/` folder is not enough: a tablet can be named `nabu`."""
-    for parent in folder.parents:
+    for parent in path.parents:
         if (parent / "nabu/tablets").is_dir() or (parent / "nabu/config.toml").is_file():
             return parent
-    return next((p for p in folder.parents if (p / ".jj").is_dir()), folder)
+    return next((p for p in path.parents if (p / ".jj").is_dir()), path.parent)
 
 
 def repo_suffixes(root: Path) -> set[str]:
@@ -203,14 +202,13 @@ def main(argv: list[str]) -> int:
     if len(argv) != 2:
         print(__doc__.strip().splitlines()[-2], file=sys.stderr)
         return 2
-    folder = Path(argv[1]).resolve()
-    blueprint_path = folder / "blueprint.md"
+    path = Path(argv[1]).resolve()
     # Empty input must never pass the gate.
-    if not blueprint_path.is_file():
-        print(f"error: {blueprint_path} does not exist\nfix: pass a plain tablet or one slice folder that holds blueprint.md", file=sys.stderr)
+    if not path.is_file():
+        print(f"error: {path} is no file\nfix: pass the tablet file nabu/tablets/<tablet>.md or one slice file nabu/tablets/<tablet>/<N>-<slice>.md", file=sys.stderr)
         return 2
-    blueprint = blueprint_path.read_text()
-    root = repo_root(folder)
+    blueprint = path.read_text()
+    root = repo_root(path)
     issues = [
         *check_boxes(blueprint),
         *check_paths(blueprint, [root, root.parent], repo_suffixes(root)),
@@ -218,7 +216,7 @@ def main(argv: list[str]) -> int:
         *check_uncertain(blueprint),
     ]
     for issue in issues:
-        print(f"{issue.level}: {issue.file}:{issue.line}: {issue.message}")
+        print(f"{issue.level}: {path.name}:{issue.line}: {issue.message}")
     errors = sum(i.level == "error" for i in issues)
     print(f"{errors} error(s), {len(issues) - errors} warning(s)")
     return 1 if errors else 0

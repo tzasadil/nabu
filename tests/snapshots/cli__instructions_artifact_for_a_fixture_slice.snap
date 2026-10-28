@@ -5,9 +5,8 @@ expression: "show(&sandbox.nabu(&[\"instructions\", \"blueprint\", FIRST_SLICE])
 exit 0
 artifact: blueprint
 target: todo-reminders/1-reminder-schedule
-write: nabu/tablets/todo-reminders/1-reminder-schedule/blueprint.md
+write: nabu/tablets/todo-reminders/1-reminder-schedule.md
 state: done
-requires: none
 read: nabu/tablets/todo-reminders/stack.md
 
 <description>

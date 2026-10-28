@@ -12,7 +12,7 @@ Goal: replace the upstream OpenSpec CLI with a small Rust CLI built for my own w
 | Topic | Decision |
 |---|---|
 | Users | Only me. No colleague compatibility needed. |
-| Folder layout | New: `nabu/tablets/<name>/`, `nabu/archive/YYYY-MM-DD-<name>/`. A stacked tablet holds `stack.md` plus one subfolder per slice. Existing `openspec/` folders are migrated once. |
+| Folder layout | New: `nabu/tablets/<name>.md`, `nabu/archive/YYYY-MM-DD-<name>.md`. A stacked tablet is a folder with `stack.md` plus one file `<N>-<slice>.md` per slice. Existing `openspec/` folders are migrated once. |
 | Config | Global `~/.config/nabu/` holds settings and templates. A repo `nabu/` overrides only what differs. |
 | Skills | Get templates from `nabu instructions`. Never embed a copy of the default template. |
 | Deferred work | The blueprint's `## Out of scope`, non-normative, not counted in progress. |

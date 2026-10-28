@@ -39,11 +39,11 @@ enum Command {
     New {
         /// `<tablet>` or `<tablet>/<slice>`
         target: String,
-        /// Also write the schema's stack template as `stack.md`
+        /// Create a stack folder with an empty stack file instead of one tablet file
         #[arg(long)]
         stack: bool,
     },
-    /// Show artifact states and task progress of a tablet or one slice
+    /// Show done state and task progress of a tablet or one slice
     Status {
         /// `<tablet>` or `<tablet>/<slice>`
         target: String,
@@ -52,12 +52,12 @@ enum Command {
     List,
     /// Print the prompt text for one step: an artifact, `build`, or `stack`
     Instructions {
-        /// An artifact id of the tablet's schema, or the word `build` or `stack`
+        /// The artifact id of the schema, or the word `build` or `stack`
         what: String,
         /// `<tablet>` or `<tablet>/<slice>`; for `stack`, `<tablet>`
         target: String,
     },
-    /// Move a finished tablet to `nabu/archive/YYYY-MM-DD-<tablet>/`
+    /// Move a finished tablet to `nabu/archive/YYYY-MM-DD-<tablet>[.md]`
     Archive {
         /// `<tablet>`; the whole tablet moves, stack and slices included
         target: String,
@@ -132,8 +132,10 @@ fn run(cli: Cli) -> Result<Outcome> {
         Command::New { target, stack } => {
             new::run(&root, &layers, &config, &target, stack).map(Outcome::ok)
         }
-        Command::Status { target } => status::run(&root, &layers, &target).map(Outcome::ok),
-        Command::List => list::run(&root, &layers),
+        Command::Status { target } => {
+            status::run(&root, &layers, &config, &target).map(Outcome::ok)
+        }
+        Command::List => list::run(&root, &layers, &config),
         Command::Instructions { what, target } => {
             instructions::run(&root, &layers, &config, &what, &target).map(Outcome::ok)
         }

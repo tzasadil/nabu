@@ -12,13 +12,10 @@ use tempfile::TempDir;
 /// A schema without a `stack` key, distinct from the built-in `specless`.
 /// Its template `t.md` must be in some layer: `write_other_schema` adds both.
 const OTHER_SCHEMA: &str = r#"name = "other"
-[[artifacts]]
+[artifact]
 id = "t"
-generates = "t.md"
 template = "t.md"
 [build]
-requires = []
-tracks = "t.md"
 "#;
 
 struct Sandbox {
@@ -210,7 +207,7 @@ fn no_root_fails_with_a_fix() {
 #[test]
 fn nested_cwd_finds_the_root() {
     let sandbox = Sandbox::with_fixture("repo");
-    let nested = sandbox.repo.join("nabu/tablets/42-empty-list-notice");
+    let nested = sandbox.repo.join("nabu/tablets/todo-reminders");
     let out = sandbox.nabu_in(&nested, &["new", "demo"]);
     insta::assert_snapshot!(show(&out));
 }
@@ -236,16 +233,17 @@ fn global_and_repo_config_layers_apply() {
     let sandbox = Sandbox::with_fixture("repo");
     sandbox.write_global("config.toml", "schema = \"other\"\n");
     sandbox.write_other_schema();
-    let out = sandbox.nabu(&["new", "from-global"]);
+    let out = sandbox.nabu(&["new", "demo"]);
     assert_eq!(out.status, 0, "{}", out.stderr);
-    let file =
-        fs::read_to_string(sandbox.repo.join("nabu/tablets/from-global/.nabu.toml")).unwrap();
-    assert_eq!(file, "schema = \"other\"\n");
-    // The repo layer is nearer and wins.
+    let header = |sandbox: &Sandbox| {
+        let out = sandbox.nabu(&["status", "demo"]);
+        assert_eq!(out.status, 0, "{}", out.stderr);
+        out.stdout.lines().next().unwrap().to_string()
+    };
+    assert_eq!(header(&sandbox), "demo  other  0/0 tasks");
+    // The repo layer is nearer and wins. Tablets carry no schema, so the existing one follows.
     sandbox.write("nabu/config.toml", "schema = \"specless\"\n");
-    sandbox.nabu(&["new", "from-repo"]);
-    let file = fs::read_to_string(sandbox.repo.join("nabu/tablets/from-repo/.nabu.toml")).unwrap();
-    assert_eq!(file, "schema = \"specless\"\n");
+    assert_eq!(header(&sandbox), "demo  specless  0/0 tasks");
 }
 
 #[test]
@@ -281,7 +279,7 @@ fn schema_missing_a_required_key_names_the_file() {
     let sandbox = Sandbox::with_fixture("repo");
     sandbox.write(
         "nabu/schemas/specless/schema.toml",
-        "name = \"specless\"\nartifacts = []\n",
+        "name = \"specless\"\n[build]\n",
     );
     insta::assert_snapshot!(assert_refused(&sandbox, &["new", "demo"]));
 }
@@ -292,11 +290,11 @@ fn schema_with_unknown_key_names_the_file() {
     sandbox.write(
         "nabu/schemas/specless/schema.toml",
         r#"name = "specless"
-artifacts = []
 stak = "x"
+[artifact]
+id = "blueprint"
+template = "blueprint.md"
 [build]
-requires = []
-tracks = "t.md"
 "#,
     );
     insta::assert_snapshot!(assert_refused(&sandbox, &["new", "demo"]));
@@ -309,10 +307,10 @@ fn unresolvable_stack_template_names_file_and_template() {
         "nabu/schemas/specless/schema.toml",
         r#"name = "specless"
 stack = "missing.md"
-artifacts = []
+[artifact]
+id = "blueprint"
+template = "blueprint.md"
 [build]
-requires = []
-tracks = "t.md"
 "#,
     );
     insta::assert_snapshot!(assert_refused(&sandbox, &["new", "demo"]));
@@ -353,84 +351,91 @@ fn zero_config_new_tablet_writes_the_tablet_file() {
     insta::assert_snapshot!(sandbox.tree());
 }
 
+/// Empty, not the template: a later template edit must not make an untouched stack file look done.
 #[test]
-fn new_stack_writes_the_resolved_stack_template() {
+fn new_stack_writes_an_empty_stack_file() {
     let sandbox = Sandbox::with_fixture("repo");
     let out = sandbox.nabu(&["new", "demo", "--stack"]);
     assert_eq!(show(&out), "exit 0\nnabu/tablets/demo\n");
     let written = fs::read_to_string(sandbox.repo.join("nabu/tablets/demo/stack.md")).unwrap();
-    let template = fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("defaults/schemas/specless/templates/stack.md"),
-    )
-    .unwrap();
-    assert_eq!(written, template);
+    assert_eq!(written, "");
 }
 
 #[test]
 fn repo_template_overrides_the_stack_template_only_for_that_file() {
     let sandbox = Sandbox::with_fixture("repo");
     sandbox.write("nabu/schemas/specless/templates/stack.md", "my stack\n");
-    sandbox.nabu(&["new", "demo", "--stack"]);
-    let written = fs::read_to_string(sandbox.repo.join("nabu/tablets/demo/stack.md")).unwrap();
-    assert_eq!(written, "my stack\n");
+    let stack = show(&sandbox.nabu(&["instructions", "stack", "todo-reminders"]));
+    assert!(
+        stack.ends_with("<template>\nmy stack\n</template>\n"),
+        "{stack}"
+    );
+    let blueprint = show(&sandbox.nabu(&["instructions", "blueprint", "42-empty-list-notice"]));
+    assert!(blueprint.contains("<template>\n# Blueprint"), "{blueprint}");
 }
 
 #[test]
 fn new_slice_numbers_after_the_fixture_slices() {
     let sandbox = Sandbox::with_fixture("repo");
     let out = sandbox.nabu(&["new", "todo-reminders/snooze"]);
-    assert_eq!(show(&out), "exit 0\nnabu/tablets/todo-reminders/4-snooze\n");
-    assert!(
-        sandbox
-            .repo
-            .join("nabu/tablets/todo-reminders/4-snooze")
-            .is_dir()
+    assert_eq!(
+        show(&out),
+        "exit 0\nnabu/tablets/todo-reminders/4-snooze.md\n"
     );
-    let marker = fs::read_to_string(
-        sandbox
-            .repo
-            .join("nabu/tablets/todo-reminders/4-snooze/.nabu.toml"),
-    )
-    .unwrap();
-    assert_eq!(marker, "", "the slice marker is empty");
+    let file =
+        fs::read_to_string(sandbox.repo.join("nabu/tablets/todo-reminders/4-snooze.md")).unwrap();
+    assert_eq!(file, "", "a new slice file is empty");
 }
 
 #[test]
-fn new_slice_follows_the_highest_number_and_ignores_other_folders() {
+fn new_slice_follows_the_highest_number_and_ignores_other_files() {
     let sandbox = Sandbox::with_fixture("repo");
     let tablet = sandbox.repo.join("nabu/tablets/todo-reminders");
-    // A gap must not be refilled, and a non-slice folder must not count.
-    fs::create_dir(tablet.join("7-late")).unwrap();
-    fs::write(tablet.join("7-late/.nabu.toml"), "").unwrap();
-    fs::create_dir(tablet.join("99notes")).unwrap();
-    // A slice-shaped folder without the marker is not a slice.
-    fs::create_dir(tablet.join("12-unmarked")).unwrap();
+    // A gap must not be refilled, and files or folders that start with a letter must not count.
+    fs::write(tablet.join("7-late.md"), "").unwrap();
+    fs::write(tablet.join("notes.md"), "").unwrap();
+    fs::create_dir(tablet.join("assets")).unwrap();
     let out = sandbox.nabu(&["new", "todo-reminders/snooze"]);
-    assert_eq!(show(&out), "exit 0\nnabu/tablets/todo-reminders/8-snooze\n");
+    assert_eq!(
+        show(&out),
+        "exit 0\nnabu/tablets/todo-reminders/8-snooze.md\n"
+    );
 }
 
+/// An unconverted tablet must fail loudly: read as a stack with no slices, it would hide its tasks.
 #[test]
-fn new_slice_uses_the_tablets_schema_not_the_configured_one() {
+fn old_folder_layout_is_refused_with_a_fix() {
     let sandbox = Sandbox::with_fixture("repo");
-    // The configured schema has no `stack` key. The tablet's own `specless` does.
-    sandbox.write_global("config.toml", "schema = \"other\"\n");
-    sandbox.write_other_schema();
-    let out = sandbox.nabu(&["new", "todo-reminders/snooze"]);
-    assert_eq!(show(&out), "exit 0\nnabu/tablets/todo-reminders/4-snooze\n");
-}
-
-#[test]
-fn bad_tablet_file_names_the_file() {
-    let sandbox = Sandbox::with_fixture("repo");
-    for (text, needle) in [("schema = 1\n", "schema"), ("bogus = 1\n", "bogus")] {
-        sandbox.write("nabu/tablets/todo-reminders/.nabu.toml", text);
-        let shown = assert_refused(&sandbox, &["new", "todo-reminders/snooze"]);
+    // An old plain tablet: no stack file, no slice folders.
+    sandbox.write("nabu/tablets/old/.nabu.toml", "schema = \"specless\"\n");
+    sandbox.write("nabu/tablets/old/blueprint.md", "- [ ] hidden\n");
+    let marker = "nabu/tablets/old/.nabu.toml is from the old folder layout";
+    for args in [
+        &["status", "old"][..],
+        &["new", "old/first"],
+        &["instructions", "stack", "old"],
+        &["instructions", "build", "old/1"],
+    ] {
+        let shown = assert_refused(&sandbox, args);
+        assert!(shown.contains(marker), "{shown}");
         assert!(
-            shown.contains("nabu/tablets/todo-reminders/.nabu.toml"),
+            shown.contains("move its blueprint.md to nabu/tablets/old.md"),
             "{shown}"
         );
-        assert!(shown.contains(needle), "{shown}");
     }
+    // An old slice folder alone is caught too.
+    fs::remove_file(sandbox.repo.join("nabu/tablets/old/.nabu.toml")).unwrap();
+    sandbox.write("nabu/tablets/old/1-first/blueprint.md", "- [ ] hidden\n");
+    let shown = assert_refused(&sandbox, &["status", "old"]);
+    assert!(
+        shown.contains("nabu/tablets/old/1-first is from the old folder layout"),
+        "{shown}"
+    );
+    // A schema without a `stack` key must not mask the old layout with a schema fix.
+    sandbox.write("nabu/tablets/old/.nabu.toml", "schema = \"specless\"\n");
+    sandbox.overlay("override");
+    let shown = assert_refused(&sandbox, &["status", "old"]);
+    assert!(shown.contains(marker), "{shown}");
 }
 
 #[test]
@@ -464,26 +469,6 @@ fn stack_under_the_override_schema_is_refused() {
     insta::assert_snapshot!(assert_refused(&sandbox, &["new", "demo/first"]));
 }
 
-// Graph checks
-
-#[test]
-fn status_refuses_a_schema_with_a_dependency_cycle() {
-    let sandbox = Sandbox::with_fixture("repo");
-    let builtin = fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("defaults/schemas/specless/schema.toml"),
-    )
-    .unwrap();
-    // `blueprint` now requires itself.
-    sandbox.write(
-        "nabu/schemas/specless/schema.toml",
-        &builtin.replace("requires = []", "requires = [\"blueprint\"]"),
-    );
-    insta::assert_snapshot!(assert_refused(
-        &sandbox,
-        &["status", "42-empty-list-notice"]
-    ));
-}
-
 // status
 
 const BLUEPRINT_TEMPLATE: &str =
@@ -510,9 +495,8 @@ fn status_slice_target_prints_one_block_under_the_tablet_header() {
 #[test]
 fn template_equal_blueprint_is_not_done_and_blocks_archive() {
     let sandbox = Sandbox::with_fixture("repo");
-    let slice = "nabu/tablets/todo-reminders/2-reminder-delivery";
     sandbox.write(
-        &format!("{slice}/blueprint.md"),
+        "nabu/tablets/todo-reminders/2-reminder-delivery.md",
         &BLUEPRINT_TEMPLATE.replace('\n', "\r\n"),
     );
     insta::assert_snapshot!(show(&sandbox.nabu(&["status", "todo-reminders/2"])));
@@ -522,21 +506,23 @@ fn template_equal_blueprint_is_not_done_and_blocks_archive() {
 fn stray_files_and_folders_outside_the_layout_are_ignored() {
     let sandbox = Sandbox::with_fixture("repo");
     let stacked_before = show(&sandbox.nabu(&["status", "todo-reminders"]));
-    let plain_before = show(&sandbox.nabu(&["status", "42-empty-list-notice"]));
-    // A stacked tablet reads artifacts from slices only.
-    sandbox.write("nabu/tablets/todo-reminders/blueprint.md", "# Stray\n");
-    // A plain tablet has no slices, even when a folder looks like one.
-    let fake = "nabu/tablets/42-empty-list-notice/1-fake";
-    sandbox.write(&format!("{fake}/.nabu.toml"), "");
-    sandbox.write(&format!("{fake}/blueprint.md"), "- [ ] never counted\n");
+    let list_before = show(&sandbox.nabu(&["list"]));
+    // Entries of a stack folder that start with a letter are not slices.
+    sandbox.write(
+        "nabu/tablets/todo-reminders/blueprint.md",
+        "- [ ] never counted\n",
+    );
+    sandbox.write(
+        "nabu/tablets/todo-reminders/assets/1-x.md",
+        "- [ ] never counted\n",
+    );
+    // Files in the tablets folder that are not Markdown are not tablets.
+    sandbox.write("nabu/tablets/notes.txt", "- [ ] never counted\n");
     assert_eq!(
         show(&sandbox.nabu(&["status", "todo-reminders"])),
         stacked_before
     );
-    assert_eq!(
-        show(&sandbox.nabu(&["status", "42-empty-list-notice"])),
-        plain_before
-    );
+    assert_eq!(show(&sandbox.nabu(&["list"])), list_before);
 }
 
 #[test]
@@ -561,7 +547,7 @@ fn status_refusals() {
 #[test]
 fn unreadable_artifact_stops_status_and_names_the_file() {
     let sandbox = Sandbox::with_fixture("repo");
-    let path = "nabu/tablets/42-empty-list-notice/blueprint.md";
+    let path = "nabu/tablets/42-empty-list-notice.md";
     fs::write(sandbox.repo.join(path), [0xff, 0xfe, 0x00]).unwrap();
     // Not `assert_refused`: its tree snapshot reads every file as text.
     let out = sandbox.nabu(&["status", "42-empty-list-notice"]);
@@ -587,18 +573,13 @@ fn list_without_tablets() {
 #[test]
 fn list_prints_an_error_row_per_broken_tablet_and_still_prints_the_rest() {
     let sandbox = Sandbox::with_fixture("repo");
-    sandbox.write("nabu/tablets/bad-toml/.nabu.toml", "schema = \n");
-    let builtin = fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("defaults/schemas/specless/schema.toml"),
-    )
-    .unwrap();
+    sandbox.write("nabu/tablets/Bad_Name.md", "# B\n");
+    sandbox.write("nabu/tablets/clash.md", "# C\n");
+    sandbox.write("nabu/tablets/clash/stack.md", "# S\n");
     sandbox.write(
-        "nabu/schemas/cyclic/schema.toml",
-        &builtin.replace("requires = []", "requires = [\"blueprint\"]"),
+        "nabu/tablets/old-layout/.nabu.toml",
+        "schema = \"specless\"\n",
     );
-    sandbox.write("nabu/schemas/cyclic/templates/blueprint.md", "# B\n");
-    sandbox.write("nabu/schemas/cyclic/templates/stack.md", "# S\n");
-    sandbox.write("nabu/tablets/bad-graph/.nabu.toml", "schema = \"cyclic\"\n");
     let before = sandbox.tree();
     let out = sandbox.nabu(&["list"]);
     assert_eq!(out.status, 1);
@@ -618,7 +599,7 @@ fn list_counts_a_stacked_tablet_without_slices_and_never_marks_it_ready() {
 }
 
 #[test]
-fn fresh_slice_shows_blocked_artifacts_with_their_unfinished_ids() {
+fn fresh_slice_and_stack_show_to_write() {
     let sandbox = Sandbox::empty();
     fs::create_dir(sandbox.repo.join(".jj")).unwrap();
     for args in [&["new", "demo", "--stack"][..], &["new", "demo/first"]] {
@@ -669,7 +650,7 @@ fn stack_value_that_is_not_a_plain_file_name_is_refused_before_any_write() {
     let sandbox = Sandbox::with_fixture("repo");
     sandbox.write(
         "nabu/schemas/specless/schema.toml",
-        "name = \"specless\"\nstack = \"sub/x.md\"\nartifacts = []\n[build]\nrequires = []\ntracks = \"t.md\"\n",
+        "name = \"specless\"\nstack = \"sub/x.md\"\n[artifact]\nid = \"blueprint\"\ntemplate = \"blueprint.md\"\n[build]\n",
     );
     sandbox.write("nabu/schemas/specless/templates/sub/x.md", "x");
     let shown = assert_refused(&sandbox, &["new", "demo", "--stack"]);
@@ -690,21 +671,7 @@ fn stray_binary_files_in_layers_are_ignored() {
     sandbox.write_global_bytes("schemas/other/templates/swap.md.swp", &junk);
     sandbox.write_other_schema();
     let out = sandbox.nabu(&["new", "demo"]);
-    assert_eq!(show(&out), "exit 0\nnabu/tablets/demo\n");
-}
-
-#[test]
-fn unknown_schema_in_a_tablet_file_points_the_fix_at_that_file() {
-    let sandbox = Sandbox::with_fixture("repo");
-    sandbox.write(
-        "nabu/tablets/todo-reminders/.nabu.toml",
-        "schema = \"nope\"\n",
-    );
-    let shown = assert_refused(&sandbox, &["new", "todo-reminders/snooze"]);
-    assert!(
-        shown.contains("in nabu/tablets/todo-reminders/.nabu.toml to one of"),
-        "{shown}"
-    );
+    assert_eq!(show(&out), "exit 0\nnabu/tablets/demo.md\n");
 }
 
 #[test]
@@ -729,7 +696,7 @@ fn composite_status_and_list_follow_the_written_files() {
         assert_eq!(sandbox.nabu(args).status, 0);
     }
     sandbox.write(
-        "nabu/tablets/demo/1-first/blueprint.md",
+        "nabu/tablets/demo/1-first.md",
         "# Blueprint\n\n## Contracts\n- [x] Done\n",
     );
     let mut report = String::new();
@@ -740,21 +707,17 @@ fn composite_status_and_list_follow_the_written_files() {
 }
 
 #[test]
-fn stack_file_that_is_a_folder_does_not_turn_a_stacked_tablet_plain() {
+fn stack_file_that_is_a_folder_is_an_error_naming_it() {
     let sandbox = Sandbox::with_fixture("repo");
     let stack = "nabu/tablets/todo-reminders/stack.md";
     fs::remove_file(sandbox.repo.join(stack)).unwrap();
     fs::create_dir(sandbox.repo.join(stack)).unwrap();
     let shown = assert_refused(&sandbox, &["status", "todo-reminders"]);
-    assert!(
-        shown.contains(&format!("{stack} is not a regular file")),
-        "{shown}"
-    );
+    assert!(shown.contains(&format!("cannot read {stack}")), "{shown}");
     let out = sandbox.nabu(&["list"]);
     assert_eq!(out.status, 1);
     assert!(
-        out.stdout
-            .contains(&format!("error  {stack} is not a regular file")),
+        out.stdout.contains(&format!("error  cannot read {stack}")),
         "{}",
         out.stdout
     );
@@ -794,36 +757,10 @@ fn instructions_artifact_serves_context_and_rules_from_every_layer() {
 }
 
 #[test]
-fn instructions_artifact_blocked_still_prints() {
-    let sandbox = Sandbox::with_fixture("repo");
-    // The built-in schema has one artifact, so a second one that requires it is added here.
-    let builtin = fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("defaults/schemas/specless/schema.toml"),
-    )
-    .unwrap();
-    sandbox.write(
-        "nabu/schemas/specless/schema.toml",
-        &format!(
-            "{builtin}\n[[artifacts]]\nid = \"notes\"\ngenerates = \"notes.md\"\ntemplate = \"notes.md\"\nrequires = [\"blueprint\"]\n"
-        ),
-    );
-    sandbox.write("nabu/schemas/specless/templates/notes.md", "# Notes\n");
-    assert_eq!(
-        sandbox.nabu(&["new", &format!("{STACKED}/snooze")]).status,
-        0
-    );
-    insta::assert_snapshot!(show(&sandbox.nabu(&[
-        "instructions",
-        "notes",
-        &format!("{STACKED}/snooze")
-    ])));
-}
-
-#[test]
 fn instructions_build_lists_pending_tasks() {
     let sandbox = Sandbox::with_fixture("repo");
     sandbox.write(
-        "nabu/tablets/todo-reminders/1-reminder-schedule/blueprint.md",
+        "nabu/tablets/todo-reminders/1-reminder-schedule.md",
         "# Blueprint\n\n## Contracts\n- [x] Done\n- [ ] Open\n  - [ ] Nested open\n\n## Completion gates\n- [ ] Verify\n",
     );
     insta::assert_snapshot!(show(&sandbox.nabu(&["instructions", "build", FIRST_SLICE])));
@@ -860,13 +797,12 @@ fn instructions_stack_for_the_stacked_fixture() {
 }
 
 #[test]
-fn instructions_stack_for_a_plain_tablet_is_ready() {
+fn instructions_stack_for_a_plain_tablet_is_refused() {
     let sandbox = Sandbox::with_fixture("repo");
-    insta::assert_snapshot!(show(&sandbox.nabu(&[
-        "instructions",
-        "stack",
-        "42-empty-list-notice"
-    ])));
+    insta::assert_snapshot!(assert_refused(
+        &sandbox,
+        &["instructions", "stack", "42-empty-list-notice"]
+    ));
 }
 
 #[test]
@@ -899,14 +835,11 @@ fn instructions_stack_with_a_slice_target_is_refused() {
 #[test]
 fn instructions_stack_without_a_stack_key_is_refused() {
     let sandbox = Sandbox::with_fixture("repo");
+    sandbox.write_global("config.toml", "schema = \"other\"\n");
     sandbox.write_other_schema();
-    sandbox.write(
-        "nabu/tablets/plain-other/.nabu.toml",
-        "schema = \"other\"\n",
-    );
     insta::assert_snapshot!(assert_refused(
         &sandbox,
-        &["instructions", "stack", "plain-other"]
+        &["instructions", "stack", STACKED]
     ));
 }
 
@@ -939,39 +872,7 @@ fn instructions_all_prompt_kinds_check_rules_keys() {
 }
 
 #[test]
-fn schema_with_a_path_in_generates_is_refused_by_every_command() {
-    let sandbox = Sandbox::with_fixture("repo");
-    let builtin = fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("defaults/schemas/specless/schema.toml"),
-    )
-    .unwrap();
-    sandbox.write(
-        "nabu/schemas/specless/schema.toml",
-        &builtin.replacen(
-            "generates = \"blueprint.md\"",
-            "generates = \"../blueprint.md\"",
-            1,
-        ),
-    );
-    for args in [
-        &["new", "demo"][..],
-        &["status", "42-empty-list-notice"],
-        &["instructions", "blueprint", FIRST_SLICE],
-    ] {
-        let shown = assert_refused(&sandbox, args);
-        assert!(
-            shown.contains("nabu/schemas/specless/schema.toml"),
-            "{shown}"
-        );
-        assert!(shown.contains("\"../blueprint.md\""), "{shown}");
-    }
-    let list = sandbox.nabu(&["list"]);
-    assert_eq!(list.status, 1);
-    assert!(list.stdout.contains("../blueprint.md"), "{}", list.stdout);
-}
-
-#[test]
-fn composite_instructions_write_path_is_where_new_made_the_folder() {
+fn composite_instructions_write_path_is_the_file_new_made() {
     let sandbox = Sandbox::empty();
     fs::create_dir(sandbox.repo.join(".jj")).unwrap();
     for args in [&["new", "demo", "--stack"][..], &["new", "demo/first"]] {
@@ -979,41 +880,23 @@ fn composite_instructions_write_path_is_where_new_made_the_folder() {
     }
     let first = sandbox.nabu(&["instructions", "blueprint", "demo/first"]);
     let text = show(&first);
-    let write = "write: nabu/tablets/demo/1-first/blueprint.md\n";
+    let write = "write: nabu/tablets/demo/1-first.md\n";
     assert!(text.contains(write), "{text}");
     assert!(text.contains("\nstate: ready\n"), "{text}");
-    assert!(sandbox.repo.join("nabu/tablets/demo/1-first").is_dir());
-    sandbox.write(
-        "nabu/tablets/demo/1-first/blueprint.md",
-        "# Blueprint\n\nReal.\n",
-    );
+    assert!(sandbox.repo.join("nabu/tablets/demo/1-first.md").is_file());
+    sandbox.write("nabu/tablets/demo/1-first.md", "# Blueprint\n\nReal.\n");
     let text = show(&sandbox.nabu(&["instructions", "blueprint", "demo/first"]));
     assert!(text.contains(write), "{text}");
     assert!(text.contains("\nstate: done\n"), "{text}");
 }
 
+/// Skills read every `read:` path, so an unwritten file never appears there.
 #[test]
-fn instructions_read_list_follows_requires_transitively_in_schema_order() {
+fn instructions_read_lists_only_written_files() {
     let sandbox = Sandbox::empty();
     fs::create_dir(sandbox.repo.join(".jj")).unwrap();
-    let artifact = |id: &str, requires: &str| {
-        format!(
-            "[[artifacts]]\nid = \"{id}\"\ngenerates = \"{id}.md\"\ntemplate = \"t.md\"\nrequires = [{requires}]\n"
-        )
-    };
-    let schema = format!(
-        "name = \"chain\"\n{}{}{}{}[build]\nrequires = [\"c\"]\ntracks = \"c.md\"\n",
-        artifact("a", ""),
-        artifact("b", "\"a\""),
-        artifact("c", "\"b\""),
-        artifact("unrelated", ""),
-    );
-    sandbox.write("nabu/schemas/chain/schema.toml", &schema);
-    sandbox.write("nabu/schemas/chain/templates/t.md", "# T\n");
-    sandbox.write("nabu/config.toml", "schema = \"chain\"\n");
-    sandbox.write("nabu/tablets/demo/.nabu.toml", "schema = \"chain\"\n");
-    for id in ["a", "b", "unrelated"] {
-        sandbox.write(&format!("nabu/tablets/demo/{id}.md"), "# Real\n");
+    for args in [&["new", "demo", "--stack"][..], &["new", "demo/first"]] {
+        assert_eq!(sandbox.nabu(args).status, 0);
     }
     let read = |args: &[&str]| {
         let text = show(&sandbox.nabu(args));
@@ -1022,15 +905,17 @@ fn instructions_read_list_follows_requires_transitively_in_schema_order() {
             .unwrap()
             .to_string()
     };
-    // `c` requires only `b`, which requires `a`: the grandparent is read, the unrelated artifact is not.
-    let expected = "nabu/tablets/demo/a.md, nabu/tablets/demo/b.md";
-    assert_eq!(read(&["instructions", "c", "demo"]), expected);
-    assert_eq!(read(&["instructions", "build", "demo"]), expected);
-    // Only done artifacts are listed: a missing ancestor drops out.
-    fs::remove_file(sandbox.repo.join("nabu/tablets/demo/a.md")).unwrap();
+    assert_eq!(read(&["instructions", "blueprint", "demo/first"]), "none");
+    assert_eq!(read(&["instructions", "build", "demo/first"]), "none");
+    sandbox.write("nabu/tablets/demo/stack.md", "# Stack: demo\n");
+    let stack = "nabu/tablets/demo/stack.md";
+    assert_eq!(read(&["instructions", "blueprint", "demo/first"]), stack);
+    sandbox.write("nabu/tablets/demo/1-first.md", "# Real\n");
+    // The artifact prompt writes the file, so only build reads it.
+    assert_eq!(read(&["instructions", "blueprint", "demo/first"]), stack);
     assert_eq!(
-        read(&["instructions", "c", "demo"]),
-        "nabu/tablets/demo/b.md"
+        read(&["instructions", "build", "demo/first"]),
+        format!("nabu/tablets/demo/1-first.md, {stack}")
     );
 }
 
@@ -1066,13 +951,19 @@ fn mask_dates(text: &str, dates: &[String]) -> String {
         .fold(text.to_string(), |text, date| text.replace(date, "[DATE]"))
 }
 
-/// The one `nabu/archive` folder of `tablet` created by a test, as its date prefix.
+/// The one `nabu/archive` entry of `tablet` created by a test, as its date prefix.
+/// A plain tablet archives as a file, a stack as a folder.
 fn archived_date(sandbox: &Sandbox, tablet: &str) -> String {
-    let suffix = format!("-{tablet}");
+    let suffixes = [format!("-{tablet}"), format!("-{tablet}.md")];
     let mut found: Vec<String> = fs::read_dir(sandbox.repo.join("nabu/archive"))
         .unwrap()
         .map(|entry| entry.unwrap().file_name().to_string_lossy().to_string())
-        .filter_map(|name| name.strip_suffix(&suffix).map(str::to_string))
+        .filter_map(|name| {
+            suffixes
+                .iter()
+                .find_map(|suffix| name.strip_suffix(suffix.as_str()))
+                .map(str::to_string)
+        })
         .collect();
     assert_eq!(found.len(), 1, "{found:?}");
     found.remove(0)
@@ -1102,9 +993,14 @@ fn archive_moves_a_stacked_tablet_whole() {
     let target = sandbox.repo.join(format!("nabu/archive/{date}-{STACKED}"));
     assert_eq!(folder_tree(&target), content);
     assert!(content.contains("stack.md"), "fixture must be stacked");
-    assert!(content.contains("3-reminder-api/"));
+    assert!(content.contains("3-reminder-api.md"));
     // Other tablets stay active.
-    assert!(sandbox.repo.join("nabu/tablets").join(PLAIN).is_dir());
+    assert!(
+        sandbox
+            .repo
+            .join(format!("nabu/tablets/{PLAIN}.md"))
+            .is_file()
+    );
 }
 
 #[test]
@@ -1133,15 +1029,22 @@ fn archive_creates_the_archive_folder_when_missing() {
 }
 
 #[test]
-fn archive_ignores_the_schema_of_the_tablet() {
+fn archive_ignores_a_broken_schema_and_the_old_layout() {
     let sandbox = Sandbox::with_fixture("repo");
-    sandbox.write(
-        &format!("nabu/tablets/{PLAIN}/.nabu.toml"),
-        "schema = \"no-such-schema\"\n",
+    sandbox.write("nabu/config.toml", "schema = \"no-such-schema\"\n");
+    sandbox.write("nabu/tablets/old/.nabu.toml", "schema = \"specless\"\n");
+    for tablet in [PLAIN, "old"] {
+        let out = sandbox.nabu_env(&["archive", tablet], &[("TZ", FAR_EAST)]);
+        assert_eq!(out.status, 0, "{}", out.stderr);
+        archived_date(&sandbox, tablet);
+    }
+    let date = archived_date(&sandbox, PLAIN);
+    assert!(
+        sandbox
+            .repo
+            .join(format!("nabu/archive/{date}-{PLAIN}.md"))
+            .is_file()
     );
-    let out = sandbox.nabu_env(&["archive", PLAIN], &[("TZ", FAR_EAST)]);
-    assert_eq!(out.status, 0, "{}", out.stderr);
-    archived_date(&sandbox, PLAIN);
 }
 
 #[test]
@@ -1174,9 +1077,9 @@ fn archive_refuses_an_unknown_tablet() {
 }
 
 #[test]
-fn archive_refuses_when_the_target_folder_exists() {
+fn archive_refuses_when_the_target_exists() {
     let sandbox = Sandbox::with_fixture("repo");
-    // Empty folders: `fs::rename` would replace them without the explicit check.
+    // Empty files: `fs::rename` would replace them without the explicit check.
     // Tomorrow covers a midnight that passes between this read and the run.
     let today = date_in(FAR_EAST);
     let tomorrow = today
@@ -1185,7 +1088,7 @@ fn archive_refuses_when_the_target_folder_exists() {
         .tomorrow()
         .unwrap();
     for date in [today.clone(), tomorrow.to_string()] {
-        fs::create_dir_all(sandbox.repo.join(format!("nabu/archive/{date}-{PLAIN}"))).unwrap();
+        sandbox.write(&format!("nabu/archive/{date}-{PLAIN}.md"), "");
     }
     let dates = [today, tomorrow.to_string()];
     let report = assert_refused_env(&sandbox, &["archive", PLAIN], &[("TZ", FAR_EAST)]);
@@ -1632,10 +1535,10 @@ fn init_local_starter_config_leaves_the_global_layer_in_charge() {
     sandbox.write_global("config.toml", "schema = \"other\"\n");
     sandbox.write_other_schema();
     assert_init_ok(&sandbox.nabu(&["init", "--local"]));
-    let out = sandbox.nabu(&["new", "demo"]);
+    assert_eq!(sandbox.nabu(&["new", "demo"]).status, 0);
+    let out = sandbox.nabu(&["status", "demo"]);
     assert_eq!(out.status, 0, "{}", out.stderr);
-    let file = fs::read_to_string(sandbox.repo.join("nabu/tablets/demo/.nabu.toml")).unwrap();
-    assert_eq!(file, "schema = \"other\"\n");
+    assert!(out.stdout.starts_with("demo  other  "), "{}", out.stdout);
 }
 
 /// Snapshot of a refusal that leaves the repo and the home folder as they were.

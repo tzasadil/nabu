@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Code-marker and proof check for one nabu folder (a plain tablet or one slice), run by verify before it ticks the marker gate.
+"""Code-marker and proof check for one nabu artifact file (a plain tablet or one slice), run by verify before it ticks the marker gate.
 
 Why: a blueprint is retired after implementation, so every decision, gotcha, and Out of
 scope item must live on in a code comment. Each entry names where with a wiki link:
@@ -12,9 +12,9 @@ A ticked contract a later slice changed carries `[[superseded: <slice>, <why>]]`
 A link that points at a missing file, symbol, or tag is the same as no link => no gate is ticked on trust.
 A tagged comment that names a slice or blueprint is an error: those are retired, the comment is not.
 
-Usage: check_markers.py <folder> [--tick-gates]
+Usage: check_markers.py <file> [--tick-gates]
 --tick-gates: on a clean run with every contract ticked, tick every `## Completion gates` box.
-Exit 1 when any error is printed, 2 when the folder has no blueprint.md.
+Exit 1 when any error is printed, 2 when the path is no file.
 """
 
 from __future__ import annotations
@@ -66,7 +66,7 @@ def blank_comments(text: str) -> str:
     return COMMENT_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
 
 
-def blueprint_entries(text: str) -> list[Entry]:
+def blueprint_entries(text: str, name: str) -> list[Entry]:
     """Top-level bullets, with their continuation lines, under the decision, gotcha, and Out of scope sections, plus ticked contracts."""
     entries, heading, current = [], "", None
     for n, line in enumerate(blank_comments(text).splitlines(), 1):
@@ -84,7 +84,7 @@ def blueprint_entries(text: str) -> list[Entry]:
             current.append(line)
         elif not line.strip():
             current = None
-    return [Entry("blueprint.md", e[0], "\n".join(e[2:]), e[1]) for e in entries]
+    return [Entry(name, e[0], "\n".join(e[2:]), e[1]) for e in entries]
 
 
 def check_entry(entry: Entry, root: Path) -> list[Issue]:
@@ -183,12 +183,12 @@ def tick_gates(blueprint: Path) -> list[str]:
     return []
 
 
-def repo_root(folder: Path) -> Path:
+def repo_root(path: Path) -> Path:
     """Same rule as the CLI. A bare `nabu/` folder is not enough: a tablet can be named `nabu`."""
-    for parent in folder.parents:
+    for parent in path.parents:
         if (parent / "nabu/tablets").is_dir() or (parent / "nabu/config.toml").is_file():
             return parent
-    return next((p for p in folder.parents if (p / ".jj").is_dir()), folder)
+    return next((p for p in path.parents if (p / ".jj").is_dir()), path.parent)
 
 
 def main(argv: list[str]) -> int:
@@ -196,14 +196,13 @@ def main(argv: list[str]) -> int:
     if len(args) != 1:
         print(next(line for line in __doc__.splitlines() if line.startswith("Usage:")), file=sys.stderr)
         return 2
-    folder = Path(args[0]).resolve()
-    blueprint = folder / "blueprint.md"
+    blueprint = Path(args[0]).resolve()
     # Empty input must never pass the gate.
     if not blueprint.is_file():
-        print(f"error: {blueprint} does not exist\nfix: pass a plain tablet or one slice folder that holds blueprint.md", file=sys.stderr)
+        print(f"error: {blueprint} is no file\nfix: pass the tablet file nabu/tablets/<tablet>.md or one slice file nabu/tablets/<tablet>/<N>-<slice>.md", file=sys.stderr)
         return 2
-    entries = blueprint_entries(blueprint.read_text())
-    root = repo_root(folder)
+    entries = blueprint_entries(blueprint.read_text(), blueprint.name)
+    root = repo_root(blueprint)
     issues = [issue for entry in entries for issue in check_entry(entry, root)]
     for issue in issues:
         print(f"error: {issue.file}:{issue.line}: {issue.message}")

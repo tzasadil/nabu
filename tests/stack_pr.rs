@@ -21,7 +21,8 @@ struct Stack {
 }
 
 impl Stack {
-    /// `main` pushed to the bare remote, then `demo: stack` -> `demo 1: first` (adds a blueprint) -> `demo 2: second`.
+    /// `main` pushed to the bare remote, then `demo: stack` (empty slice files) -> `demo 1: first` (fills its slice file)
+    /// -> `demo 2: second`.
     fn new() -> Option<Self> {
         for tool in ["jj", "git"] {
             if Command::new(tool).arg("--version").output().is_err() {
@@ -59,9 +60,12 @@ impl Stack {
         // The push made @ immutable => jj opened a fresh @ on top of main.
         stack.jj(&["describe", "-m", "demo: stack"]);
         stack.write("nabu/tablets/demo/stack.md", "# Stack\n");
+        // As `nabu new` leaves them: empty, in the stack revision.
+        stack.write("nabu/tablets/demo/1-first.md", "");
+        stack.write("nabu/tablets/demo/2-second.md", "");
         stack.jj(&["new", "-m", "demo 1: first"]);
         stack.write(
-            "nabu/tablets/demo/1-first/blueprint.md",
+            "nabu/tablets/demo/1-first.md",
             "# Blueprint\n\n## Feature description\n\nFirst slice adds X.\n\n## Agent Decisions\n\n- d\n",
         );
         stack.jj(&["new", "-m", "demo 2: second"]);

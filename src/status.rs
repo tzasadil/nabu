@@ -1,24 +1,24 @@
+use crate::config::Config;
 use crate::error::Result;
 use crate::layers::Layers;
-use crate::report::{self, ArtifactState, FolderReport, Layout, Progress, TabletReport};
+use crate::report::{self, FileReport, Layout, Progress, TabletReport};
 use crate::table::{self, Row};
-use crate::tablets::{find_slice, list_slices, require_stack_file, split_target};
+use crate::tablets::{find_slice, list_slices, split_target};
 use std::path::Path;
 
 /// `target` is `<tablet>` or `<tablet>/<slice>`. A slice target prints only that slice's block.
-/// Names are not validated: the lookup errors already list what exists.
-pub fn run(root: &Path, layers: &Layers, target: &str) -> Result<String> {
+/// The lookup errors list what exists, so a typo shows the right name at once.
+pub fn run(root: &Path, layers: &Layers, config: &Config, target: &str) -> Result<String> {
     let (tablet_name, slice_key) = split_target(target, "status")?;
-    let loaded = report::load(root, layers, tablet_name)?;
-    let only_folder = match slice_key {
+    let loaded = report::load(root, layers, config, tablet_name)?;
+    let only_slice = match slice_key {
         None => None,
         Some(key) => {
-            require_stack_file(&loaded.tablet, &loaded.resolved)?;
             let slices = list_slices(&loaded.tablet)?;
-            Some(find_slice(&loaded.tablet, &slices, key)?.folder.clone())
+            Some(find_slice(&loaded.tablet, &slices, key)?.stem.clone())
         }
     };
-    Ok(render(&report::read(&loaded)?, only_folder.as_deref()))
+    Ok(render(&report::read(&loaded)?, only_slice.as_deref()))
 }
 
 fn progress_label(progress: Progress, ready_to_archive: bool) -> String {
@@ -29,14 +29,14 @@ fn progress_label(progress: Progress, ready_to_archive: bool) -> String {
     label
 }
 
-fn render(tablet: &TabletReport, only_folder: Option<&str>) -> String {
+fn render(tablet: &TabletReport, only_slice: Option<&str>) -> String {
     let label = progress_label(tablet.progress(), tablet.ready_to_archive());
     match &tablet.layout {
-        Layout::Plain(folder) => format!(
+        Layout::Plain(file) => format!(
             "{}  {}  {label}\n{}",
             tablet.name,
             tablet.schema,
-            artifact_table(folder, "")
+            artifact_row(&tablet.artifact, file, "")
         ),
         Layout::Stacked {
             stack_file,
@@ -50,14 +50,14 @@ fn render(tablet: &TabletReport, only_folder: Option<&str>) -> String {
             )];
             for slice in slices
                 .iter()
-                .filter(|slice| only_folder.is_none_or(|folder| folder == slice.folder))
+                .filter(|slice| only_slice.is_none_or(|stem| stem == slice.stem))
             {
                 let report = &slice.report;
                 blocks.push(format!(
                     "{}  {}\n{}",
-                    slice.folder,
+                    slice.stem,
                     progress_label(report.progress, report.progress.is_complete()),
-                    artifact_table(report, "  ")
+                    artifact_row(&tablet.artifact, report, "  ")
                 ));
             }
             blocks.join("\n\n")
@@ -65,53 +65,11 @@ fn render(tablet: &TabletReport, only_folder: Option<&str>) -> String {
     }
 }
 
-/// An artifact whose requirements are met but whose file is not written yet. "ready" read as
-/// "written" and sent agents to build a slice that had no blueprint.
+/// A file that is not written yet. "ready" read as "written" and sent agents to build a slice
+/// that had no blueprint.
 const TO_WRITE: &str = "to write";
 
-fn artifact_table(folder: &FolderReport, indent: &str) -> String {
-    let rows: Vec<Row> = folder
-        .artifacts
-        .iter()
-        .map(|artifact| {
-            Row::Cells(match &artifact.state {
-                ArtifactState::Done => vec![artifact.id.clone(), "done".into()],
-                ArtifactState::Ready => vec![artifact.id.clone(), TO_WRITE.into()],
-                ArtifactState::Blocked(needs) => vec![
-                    artifact.id.clone(),
-                    "blocked".into(),
-                    format!("needs {}", needs.join(", ")),
-                ],
-            })
-        })
-        .collect();
-    table::render(&rows, indent)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::report::ArtifactStatus;
-
-    #[test]
-    fn blocked_line_lists_every_unfinished_id_after_needs() {
-        let folder = FolderReport {
-            artifacts: vec![
-                ArtifactStatus {
-                    id: "a".into(),
-                    state: ArtifactState::Done,
-                },
-                ArtifactStatus {
-                    id: "long-id".into(),
-                    state: ArtifactState::Blocked(vec!["x".into(), "y".into()]),
-                },
-            ],
-            progress: Progress::default(),
-            pending: Vec::new(),
-        };
-        assert_eq!(
-            artifact_table(&folder, "  "),
-            "  a        done\n  long-id  blocked  needs x, y"
-        );
-    }
+fn artifact_row(id: &str, file: &FileReport, indent: &str) -> String {
+    let state = if file.done { "done" } else { TO_WRITE };
+    table::render(&[Row::Cells(vec![id.to_string(), state.into()])], indent)
 }

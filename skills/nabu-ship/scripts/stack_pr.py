@@ -2,7 +2,7 @@
 """Open stacked GitHub PRs for a range of jj revisions, bottom-up: one bookmark and one PR per revision.
 
 Each PR's base is the bookmark of the revision below it, the bottom PR's base is --target.
-The PR body is the `## Feature description` of the blueprint.md the revision adds, else its description.
+The PR body is the `## Feature description` of the nabu tablet or slice file the revision writes, else its description.
 Two or more PRs -> `gh stack link` groups them into one GitHub stack. Skipped when the extension or the feature is missing.
 
 Usage: stack_pr.py -t <target> (-s <start> | -e <end> | both) [--dry-run]
@@ -27,6 +27,8 @@ PROTECTED = {"main", "master", "develop", "staging", "qa", "prod", "experimental
 # GitHub's pre-receive hook rejects very long ref names.
 SLUG_MAX = 60
 FEATURE_HEADING = "## Feature description"
+# A plain tablet `nabu/tablets/<tablet>.md` or a slice `nabu/tablets/<tablet>/<N>-<slice>.md`. The stack file never matches.
+ARTIFACT_RE = re.compile(r"(^|/)nabu/tablets/([^/]+\.md|[^/]+/\d+-[^/]+\.md)$")
 
 
 class Fail(Exception):
@@ -91,14 +93,14 @@ def feature_description(blueprint: str) -> str:
 
 
 def pr_body(rev: str) -> str:
-    # A nabu slice revision adds its blueprint.md, whose feature description explains the PR better than the title.
-    added = jj(
+    # A nabu slice revision writes its slice file, whose feature description explains the PR better than the title.
+    # Added or modified: `nabu new` creates the empty slice file in the stack revision, so the slice revision only modifies it.
+    touched = jj(
         "log", "-r", rev, "--no-graph", "-T",
-        'self.diff().files().filter(|f| f.status() == "added").map(|f| f.path() ++ "\\n").join("")',
+        'self.diff().files().filter(|f| f.status() != "removed").map(|f| f.path() ++ "\\n").join("")',
     )
-    blueprints = [p for p in lines(added) if p == "blueprint.md" or p.endswith("/blueprint.md")]
-    if blueprints:
-        feature = feature_description(jj("file", "show", "-r", rev, f'root-file:"{blueprints[0]}"'))
+    for path in (p for p in lines(touched) if ARTIFACT_RE.search(p)):
+        feature = feature_description(jj("file", "show", "-r", rev, f'root-file:"{path}"'))
         if feature:
             return feature
     return jj("log", "-r", rev, "--no-graph", "-T", "description").strip()

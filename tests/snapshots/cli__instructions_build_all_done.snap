@@ -6,9 +6,8 @@ exit 0
 build: todo-reminders/2-reminder-delivery
 state: all done
 progress: 6/6 tasks
-requires: blueprint (done)
-tracks: nabu/tablets/todo-reminders/2-reminder-delivery/blueprint.md
-read: nabu/tablets/todo-reminders/2-reminder-delivery/blueprint.md, nabu/tablets/todo-reminders/stack.md
+tracks: nabu/tablets/todo-reminders/2-reminder-delivery.md
+read: nabu/tablets/todo-reminders/2-reminder-delivery.md, nabu/tablets/todo-reminders/stack.md
 
 <instruction>
 Derive your own work steps from the unticked `## Contracts` lines. Work in any order the code needs.

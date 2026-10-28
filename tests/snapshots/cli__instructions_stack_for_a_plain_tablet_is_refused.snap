@@ -1,0 +1,7 @@
+---
+source: tests/cli.rs
+expression: "assert_refused(&sandbox, &[\"instructions\", \"stack\", \"42-empty-list-notice\"])"
+---
+exit 1
+error: tablet "42-empty-list-notice" is not stacked: nabu/tablets/42-empty-list-notice.md is one file
+fix: move nabu/tablets/42-empty-list-notice.md to nabu/tablets/42-empty-list-notice/1-<slice>.md to make it a stack

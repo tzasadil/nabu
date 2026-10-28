@@ -7,14 +7,14 @@ Critique one proposed tablet or slice, resolve verified findings, leave its arti
 - `{skillRoot}` is this file's directory.
 - Resolve absolute reviewer paths under `{skillRoot}/reviewers/`.
 - Run `nabu` and write artifacts from the repo root: its paths are root-relative. Prefix the root to pass reviewers absolute paths.
-- Target only the current folder (a plain tablet or one slice): the directory of the `tracks:` file in `nabu instructions build <target>`. For a slice, also read and pass the absolute `stack.md` path as dependency context.
-- Resolve a user-supplied artifact file or pointer to its parent folder.
+- Target only the current file (a plain tablet or one slice): the `tracks:` file of `nabu instructions build <target>`. For a slice, also read and pass the absolute `stack.md` path as dependency context.
+- Resolve a user-supplied pointer to its tablet or slice file.
 - Pass the active jj workspace so reviewers inspect the same files.
 
 ## Sources of truth
 
 - Resolve artifact paths from the `write:` and `read:` lines of `nabu instructions` (`nabu status` prints none).
-- Conflict precedence: user requirement, then `blueprint.md` contracts.
+- Conflict precedence: user requirement, then blueprint contracts.
 - `## Out of scope` is non-normative. Deferred work cannot silently rewrite contracts.
 
 ## Reviewer contract
@@ -33,10 +33,10 @@ Reviewers spent findings on paths, stray checkboxes, and `UNCERTAIN` placement a
 
 ```bash
 # use to catch unresolved contract paths, stray or placeholder checkboxes, dead jj IDs, misplaced UNCERTAIN
-python3 {skillRoot}/scripts/check_bundle.py <folder>
+python3 {skillRoot}/scripts/check_bundle.py <file>
 ```
 
-- Exit 2 = wrong folder or no `blueprint.md`. Build `blueprint.md` or pass the slice folder, then rerun.
+- Exit 2 = the path is no file (a stack folder or a typo). Pass the tablet or slice file, then rerun.
 - A missing path in an existing folder is a warning: a contract may name a file the build creates. Confirm it is new, else fix the typo. A missing folder is an error: a typo or a stale premise.
 
 ## Phase 1: Artifact critique

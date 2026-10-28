@@ -5,9 +5,8 @@ expression: "show(&sandbox.nabu(&[\"instructions\", \"blueprint\", \"42-empty-li
 exit 0
 artifact: blueprint
 target: 42-empty-list-notice
-write: nabu/tablets/42-empty-list-notice/blueprint.md
+write: nabu/tablets/42-empty-list-notice.md
 state: done
-requires: none
 read: none
 
 <description>

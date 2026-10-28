@@ -1,5 +1,5 @@
 //! Guards the exit codes of the refine gate script `check_bundle.py`.
-//! Exit 2 on a folder without `blueprint.md` matters most: the gate must never pass on empty input.
+//! Exit 2 on a path that is no file matters most: the gate must never pass on empty input.
 
 use std::fs;
 use std::path::PathBuf;
@@ -11,10 +11,10 @@ const SCRIPT: &str = concat!(
     "/skills/nabu-inscribe/scripts/check_bundle.py"
 );
 
-/// A throwaway repo holding `src/lib.rs` and one tablet folder.
+/// A throwaway repo holding `src/lib.rs` and one plain tablet file.
 struct Bundle {
     _tmp: TempDir,
-    folder: PathBuf,
+    file: PathBuf,
 }
 
 impl Bundle {
@@ -25,21 +25,22 @@ impl Bundle {
     fn named(tablet: &str, blueprint: Option<&str>) -> Self {
         let tmp = tempfile::tempdir().unwrap();
         let repo = tmp.path().canonicalize().unwrap().join("repo");
-        let folder = repo.join("nabu/tablets").join(tablet);
-        fs::create_dir_all(&folder).unwrap();
+        let tablets = repo.join("nabu/tablets");
+        let file = tablets.join(format!("{tablet}.md"));
+        fs::create_dir_all(&tablets).unwrap();
         fs::create_dir_all(repo.join("src")).unwrap();
         fs::write(repo.join("src/lib.rs"), "").unwrap();
         if let Some(blueprint) = blueprint {
-            fs::write(folder.join("blueprint.md"), blueprint).unwrap();
+            fs::write(&file, blueprint).unwrap();
         }
-        Self { _tmp: tmp, folder }
+        Self { _tmp: tmp, file }
     }
 
     /// Exit code and stdout.
     fn check(&self) -> (i32, String) {
         let out = Command::new("python3")
             .args(["-I", SCRIPT])
-            .arg(&self.folder)
+            .arg(&self.file)
             .output()
             .unwrap();
         (
@@ -58,15 +59,18 @@ fn blueprint(sections: &[&str]) -> String {
 }
 
 #[test]
-fn clean_folder_exits_zero() {
+fn clean_file_exits_zero() {
     let (code, out) = Bundle::new(Some(&blueprint(&[CONTRACTS, GATES, GOTCHAS]))).check();
     assert_eq!((code, out.as_str()), (0, "0 error(s), 0 warning(s)\n"));
 }
 
 #[test]
-fn folder_without_blueprint_exits_two() {
+fn missing_file_or_stack_folder_exits_two() {
     let (code, _) = Bundle::new(None).check();
     assert_eq!(code, 2);
+    let stack = Bundle::new(None);
+    fs::create_dir(&stack.file).unwrap();
+    assert_eq!(stack.check().0, 2);
 }
 
 #[test]

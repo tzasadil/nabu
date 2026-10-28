@@ -2,9 +2,8 @@ name = "specless"
 description = "nabu's default workflow; the blueprint's contracts are the checklist"
 stack = "stack.md"
 
-[[artifacts]]
+[artifact]
 id = "blueprint"
-generates = "blueprint.md"
 description = """
 Implementation-facing structure and integration map for the tablet — build/structure, technical details, and lasting decisions. Omit exact implementation details (eg. code snippets). Enough technical details to implement without prescribing the code.
 """
@@ -22,11 +21,8 @@ Decision, gotcha, and Out of scope entries get their `[[…]]` markers in `nabu-
 
 Any <!-- comment --> in the template file shouldn't be copy-pasted into the file.
 """
-requires = []
 
 [build]
-requires = ["blueprint"]
-tracks = "blueprint.md"
 instruction = """
 Derive your own work steps from the unticked `## Contracts` lines. Work in any order the code needs.
 

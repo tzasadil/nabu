@@ -41,7 +41,7 @@ Why: exploration, test output, and retries stay out of your context. You review 
   - Worktree: <absolute workspace path>
   - VCS: <jj|git>
   - Mode: <goal|plan|findings>
-  - Target: <tablet or slice folder | goal description | findings>
+  - Target: <tablet or slice file | goal description | findings>
   - [IFF applicable] Parent notes: <session decisions, constraints, answers to blockers, gotchas from earlier runs>
 
   [IFF applicable] Context files:

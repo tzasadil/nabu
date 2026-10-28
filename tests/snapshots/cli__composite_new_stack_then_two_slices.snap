@@ -8,8 +8,8 @@ nabu/tablets/demo
 
 $ nabu new demo/first
 exit 0
-nabu/tablets/demo/1-first
+nabu/tablets/demo/1-first.md
 
 $ nabu new demo/second
 exit 0
-nabu/tablets/demo/2-second
+nabu/tablets/demo/2-second.md

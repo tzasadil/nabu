@@ -4,12 +4,12 @@ expression: report
 ---
 $ nabu new 42-empty-list-notice
 exit 1
-error: tablet "42-empty-list-notice" already exists at nabu/tablets/42-empty-list-notice
+error: tablet "42-empty-list-notice" already exists at nabu/tablets/42-empty-list-notice.md
 fix: pick another name, or work in the existing tablet
 
 $ nabu new todo-reminders/reminder-delivery
 exit 1
-error: slice "reminder-delivery" already exists in tablet "todo-reminders" as 2-reminder-delivery
+error: slice "reminder-delivery" already exists in tablet "todo-reminders" as 2-reminder-delivery.md
 fix: pick another slice name
 
 $ nabu new nope/first
@@ -19,8 +19,8 @@ fix: nabu new nope
 
 $ nabu new 42-empty-list-notice/first
 exit 1
-error: tablet "42-empty-list-notice" is not stacked: nabu/tablets/42-empty-list-notice/stack.md is missing
-fix: add nabu/tablets/42-empty-list-notice/stack.md
+error: tablet "42-empty-list-notice" is not stacked: nabu/tablets/42-empty-list-notice.md is one file
+fix: move nabu/tablets/42-empty-list-notice.md to nabu/tablets/42-empty-list-notice/1-<slice>.md to make it a stack
 
 $ nabu new todo-reminders/first --stack
 exit 1

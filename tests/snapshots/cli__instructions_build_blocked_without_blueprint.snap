@@ -6,8 +6,7 @@ exit 0
 build: todo-reminders/4-snooze
 state: blocked
 progress: 0/0 tasks
-requires: blueprint (missing)
-tracks: nabu/tablets/todo-reminders/4-snooze/blueprint.md
+tracks: nabu/tablets/todo-reminders/4-snooze.md
 read: nabu/tablets/todo-reminders/stack.md
 
 <instruction>

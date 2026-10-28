@@ -6,9 +6,8 @@ exit 0
 build: todo-reminders/1-reminder-schedule
 state: ready
 progress: 1/4 tasks
-requires: blueprint (done)
-tracks: nabu/tablets/todo-reminders/1-reminder-schedule/blueprint.md
-read: nabu/tablets/todo-reminders/1-reminder-schedule/blueprint.md, nabu/tablets/todo-reminders/stack.md
+tracks: nabu/tablets/todo-reminders/1-reminder-schedule.md
+read: nabu/tablets/todo-reminders/1-reminder-schedule.md, nabu/tablets/todo-reminders/stack.md
 
 <instruction>
 Derive your own work steps from the unticked `## Contracts` lines. Work in any order the code needs.

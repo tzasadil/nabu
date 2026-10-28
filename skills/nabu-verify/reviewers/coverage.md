@@ -92,7 +92,7 @@ Spec mode only. You own marker sync => the parent fills only gaps its own fixes 
 - User Decision or product decision with no single governing site -> `[[none: product decision]]`. Never a comment only to satisfy the gate.
 - Never tag a file that is immutable once applied (applied migrations, generated code). Tag the code that relies on it.
 - A tag states a present-tense constraint or trap that a reader of the code alone needs: deleting it would let a competent editor break something or re-add a rejected option. No history (`stays`, `no longer`, `old`, `retired`), no process reasons (size limits, which slice), no caller list in a callee, one site per decision. Deploy-time notes (release order) go to the PR description. Fails the bar -> `[[none: <why>]]`, no tag.
-- Run `<skill-dir>/scripts/check_markers.py <folder>` until clean.
+- Run `<skill-dir>/scripts/check_markers.py <file>` until clean, `<file>` = the `tracks:` file of `nabu instructions build <target>`.
 
 ### NAME_CLARITY
 

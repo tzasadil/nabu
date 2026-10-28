@@ -11,7 +11,7 @@ When `stack.md` is supplied, check the current slice against it:
 - Responsibilities inside `Delivers`, `Must include`, and `Excludes`.
 - Dependencies point backward. No cycles.
 - References to earlier slices that are not declared outputs.
-- Slice folder number that does not match stack position.
+- Slice file number that does not match stack position.
 
 ## Output format
 
