@@ -56,7 +56,8 @@ Classify first: required, best-effort, or capability probe. The same silence is 
 
 Repo uses translations:
 
-- No hardcoded user text and no missing keys.
+- No hardcoded user text and no missing keys. User text includes errors, validation messages, toasts, emails, `aria-label`, `title`, and placeholders, backend included.
+- Text only logs show (log lines, internal exception messages, metrics) stays English and untranslated.
 - Meaning and tone match across locales.
 - Plurals and formatting stay locale-aware.
 
