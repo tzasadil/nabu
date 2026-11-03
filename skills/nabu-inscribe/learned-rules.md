@@ -24,9 +24,10 @@ Drop or simplify: machinery, layers, scope, unverified premises.
 Add what is missing: tests, failure outcomes, recorded decisions.
 
 - Each contract is provable by one test at the boundary that owns it, and that test can fail: no gate that passes on empty input or reuses the assumption it checks. (L4)
+- Every decision that changes behavior a user or caller sees has a contract. Contracts are the only tracked checklist => a decision without one is never built or verified. (L32)
 - Every data load names its failure outcome. A failed load never presents as empty or denied. (L5)
 - Batch work states its per-item failure behavior. One failed item never aborts or blocks the rest. (L6)
-- An `AGENTS.md` rule beats neighbouring code. A departure needs the user's approval, recorded in User Decisions. (L7)
+- A deliverable the repo's `AGENTS.md` requires in every change (seed data, deviation record) is a contract. An `AGENTS.md` rule beats neighbouring code: a departure needs the user's approval, recorded in User Decisions. (L7)
 - Client list contracts tolerate version skew. One invalid item never blanks the whole view or drops stored data. (L8)
 - A change to an existing contract (removed or renamed field, route, or code, new failure mode) lists every consumer a repo-wide search finds: code, tests, fixtures, docs, and installed clients. Each gets a contract or a recorded reason. A removal also names what it leaves unused and the behavior that stops. (L9)
 - Every migration states its rollback intent. One that drops or rewrites live data also states its deploy order against the running code. (L12)

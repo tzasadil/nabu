@@ -71,6 +71,7 @@ Changed and added code only.
 - Never `@usage`, `@example`, or `@param`.
 - Comments explain why: workarounds, edge cases, constraints, non-obvious dependency behavior.
 - Fix comments that misdescribe their code.
+- A comment or doc that states third-party behavior, a size, or a speed cites its source (doc URL, command that ran, path), or says it is unverified. Memory, an anonymous forum comment, or a short sample is no source. (L30)
 - `TODO:` states the shortcut, upgrade path, and revisit trigger. Add missing parts when the code makes them clear, else report.
 - Repair stale or missing usage, API, migration, and operations docs. Fix false statements first.
 - Generated docs: fix the source.
