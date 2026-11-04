@@ -14,6 +14,7 @@ mod root;
 #[cfg(test)]
 mod runtime_state;
 mod schema;
+mod ship;
 mod status;
 mod table;
 mod tablets;
@@ -82,6 +83,8 @@ enum Command {
         #[arg(long)]
         local: bool,
     },
+    /// Open or update a GitHub PR for one jj revision, or stacked PRs for a range
+    Ship(ship::Args),
 }
 
 /// What a command prints on stdout and whether it counts as failed.
@@ -152,6 +155,7 @@ fn run(cli: Cli) -> Result<Outcome> {
             instructions::run(&root, &layers, &config, &what, &target).map(Outcome::ok)
         }
         Command::Archive { target } => archive::run(&root, &target).map(Outcome::ok),
+        Command::Ship(args) => ship::run(&layers, &config, args),
         Command::Migrate | Command::Init { .. } => {
             unreachable!("dispatched before the layers load")
         }

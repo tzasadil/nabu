@@ -40,7 +40,7 @@ jobs:
         run: rustup update stable --no-self-update && rustup component add clippy rustfmt
 
       # Versions match the local tools. hk and jj are not in the action's manifest, so they come
-      # through its cargo-binstall fallback (prebuilt release binaries). Without jj the stack_pr
+      # through its cargo-binstall fallback (prebuilt release binaries). Without jj the ship
       # tests skip themselves and pass.
       - name: Install hk, linters, and jj
         uses: taiki-e/install-action@1e29709c0ec63babbe8f266397a465f29a825f91 # v2.87.31

@@ -1,4 +1,4 @@
-//! Guards the stacked-PR script `stack_pr.py` of `nabu-ship` against a throwaway jj repo, a local bare
+//! Guards `nabu ship` against a throwaway jj repo, a local bare
 //! remote, and a fake `gh` that logs its calls. Contracts: each PR is based on the slice below, the PRs are
 //! linked bottom-up into one GitHub stack, and a range that `jj git push` would reject pushes nothing.
 //! Skipped when `jj` or `git` is missing: the script drives both.
@@ -8,10 +8,6 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use tempfile::TempDir;
 
-const SCRIPT: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/skills/nabu-ship/scripts/stack_pr.py"
-);
 const FAKE_GH: &str = "#!/bin/sh\necho \"$@\" >> \"$GH_LOG\"\n\
 [ \"$1 $2\" = \"pr view\" ] && echo \"https://example.test/pr/$3\"\n\
 [ \"$1 $2\" = \"stack link\" ] && exit \"${GH_STACK_EXIT:-0}\"\nexit 0\n";
@@ -99,6 +95,8 @@ impl Stack {
         cmd.current_dir(dir)
             .env("JJ_CONFIG", root.join("jj.toml"))
             .env("GH_LOG", root.join("gh.log"))
+            // The global layer would read the real `~/.config/nabu`.
+            .env("XDG_CONFIG_HOME", root.join("xdg"))
             .env("PATH", path);
         cmd
     }
@@ -123,18 +121,22 @@ impl Stack {
 
     /// `stack_exit` = exit code of the fake `gh stack link`.
     fn ship_with_stack_exit(&self, extra: &[&str], stack_exit: &str) -> Output {
-        self.command("python3", &self.repo())
+        let range = [
+            "-t",
+            "main",
+            "-s",
+            "description(glob:\"demo 1:*\")",
+            "-e",
+            "@-",
+        ];
+        self.script(&[&range, extra].concat(), stack_exit)
+    }
+
+    fn script(&self, args: &[&str], stack_exit: &str) -> Output {
+        self.command(env!("CARGO_BIN_EXE_nabu"), &self.repo())
             .env("GH_STACK_EXIT", stack_exit)
-            .args([
-                SCRIPT,
-                "-t",
-                "main",
-                "-s",
-                "description(glob:\"demo 1:*\")",
-                "-e",
-                "@-",
-            ])
-            .args(extra)
+            .arg("ship")
+            .args(args)
             .output()
             .unwrap()
     }
@@ -195,7 +197,7 @@ fn dry_run_pushes_and_creates_nothing() {
     );
     assert_eq!(
         String::from_utf8(out.stdout).unwrap(),
-        "PR: demo-1-first -> main\nPR: demo-2-second -> demo-1-first\n"
+        "PR: demo-1-first -> main\nPR: demo-2-second -> demo-1-first\ndry run: pushed and created nothing\n"
     );
     assert_eq!(stack.gh_log(), "");
     assert_eq!(stack.remote_bookmarks(), "");
@@ -228,9 +230,16 @@ fn a_revision_without_description_below_the_stack_pushes_nothing() {
 fn stack_link_skips_only_when_stacked_prs_are_off() {
     let Some(stack) = Stack::new() else { return };
     let off = stack.ship_with_stack_exit(&[], "9");
-    let stderr = String::from_utf8_lossy(&off.stderr);
-    assert!(off.status.success(), "{stderr}");
-    assert!(stderr.contains("stack: stacked PRs are off"), "{stderr}");
+    let stdout = String::from_utf8_lossy(&off.stdout);
+    assert!(
+        off.status.success(),
+        "{}",
+        String::from_utf8_lossy(&off.stderr)
+    );
+    assert!(
+        stdout.ends_with("stack: stacked PRs are off for this repo => PRs stay unlinked\n"),
+        "{stdout}"
+    );
 
     let broken = stack.ship_with_stack_exit(&[], "4");
     let stderr = String::from_utf8_lossy(&broken.stderr);
@@ -239,4 +248,82 @@ fn stack_link_skips_only_when_stacked_prs_are_off() {
         stderr.starts_with("error: `gh stack link` failed after the PRs opened"),
         "{stderr}"
     );
+}
+
+#[test]
+fn one_revision_is_based_on_its_parent_and_opens_no_stack() {
+    let Some(stack) = Stack::new() else { return };
+    let out = stack.script(&["-r", "description(glob:\"demo 2:*\")"], "0");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    // The parent had no bookmark => the script named it from its description and pushed it as the base.
+    assert_eq!(
+        stack.gh_log(),
+        "pr create --base demo-1-first --head demo-2-second --title demo 2: second --body demo 2: second\n\
+         pr view demo-2-second --json url --jq .url\n"
+    );
+    let remote = stack.remote_bookmarks();
+    assert_eq!(remote.matches("@origin:").count(), 2, "{remote}");
+}
+
+#[test]
+fn a_range_needs_a_target_and_excludes_one_revision() {
+    let Some(stack) = Stack::new() else { return };
+    for args in [&["-s", "@-"][..], &["-t", "main", "-r", "@-", "-e", "@-"]] {
+        let out = stack.script(args, "0");
+        assert_eq!(out.status.code(), Some(2), "{args:?}");
+    }
+    assert_eq!(stack.gh_log(), "");
+    assert_eq!(stack.remote_bookmarks(), "");
+}
+
+#[test]
+fn the_schema_names_the_section_that_becomes_the_pr_body() {
+    let Some(stack) = Stack::new() else { return };
+    let builtin = fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/defaults/schemas/specless/schema.toml"
+    ))
+    .unwrap();
+    let renamed = builtin.replace(
+        "body = \"Feature description\"",
+        "body = \"Agent Decisions\"",
+    );
+    assert_ne!(renamed, builtin, "the built-in schema has no [ship] body");
+    stack.write("nabu/schemas/specless/schema.toml", &renamed);
+    let out = stack.script(&["-r", "description(glob:\"demo 1:*\")", "-t", "main"], "0");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(
+        stack.gh_log().starts_with(
+            "pr create --base main --head demo-1-first --title demo 1: first --body - d\n"
+        ),
+        "{}",
+        stack.gh_log()
+    );
+}
+
+#[test]
+fn a_refused_revision_pushes_no_new_target_bookmark() {
+    let Some(stack) = Stack::new() else { return };
+    // Bare `nabu ship` = `-r @`. The fixture's `@` has no description, and its parent has no bookmark yet.
+    let bare = stack.script(&[], "0");
+    assert_eq!(bare.status.code(), Some(1));
+    let stderr = String::from_utf8_lossy(&bare.stderr);
+    assert!(stderr.contains("has no description"), "{stderr}");
+
+    let several = stack.script(&["-t", "main", "-r", "description(glob:\"demo *\")"], "0");
+    assert_eq!(several.status.code(), Some(1));
+    let stderr = String::from_utf8_lossy(&several.stderr);
+    assert!(stderr.starts_with("error: -r description"), "{stderr}");
+    assert!(stderr.contains("matches 2 revisions"), "{stderr}");
+
+    assert_eq!(stack.gh_log(), "");
+    assert_eq!(stack.remote_bookmarks(), "");
 }

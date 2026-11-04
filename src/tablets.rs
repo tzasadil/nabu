@@ -306,7 +306,7 @@ pub fn list_slices(tablet: &Tablet) -> Result<Vec<Slice>> {
     Ok(slices)
 }
 
-fn split_slice_stem(stem: &str) -> Option<(u64, &str)> {
+pub fn split_slice_stem(stem: &str) -> Option<(u64, &str)> {
     let (number, name) = stem.split_once('-')?;
     if number.is_empty() || !number.chars().all(|c| c.is_ascii_digit()) {
         return None;

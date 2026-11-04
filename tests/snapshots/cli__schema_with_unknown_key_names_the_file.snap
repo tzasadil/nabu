@@ -7,5 +7,5 @@ error: nabu/schemas/specless/schema.toml: TOML parse error at line 2, column 1
   |
 2 | stak = "x"
   | ^^^^
-unknown field `stak`, expected one of `name`, `description`, `stack`, `artifact`, `build`, `check`
+unknown field `stak`, expected one of `name`, `description`, `stack`, `artifact`, `build`, `check`, `ship`
 fix: fix the TOML in nabu/schemas/specless/schema.toml

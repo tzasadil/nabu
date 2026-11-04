@@ -35,6 +35,10 @@ After build, the blueprint changes only where implementation changed a decision 
 Pause if you hit blockers or need clarification. Ask the user.
 """
 
+# `nabu ship` sends this section of the tablet or slice file as the PR body.
+[ship]
+body = "Feature description"
+
 [check]
 proofs = "Contracts"
 gates = "Completion gates"

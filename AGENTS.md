@@ -15,7 +15,7 @@
 - Templates have one source. Skills fetch them with `nabu instructions` => no template text copied into skills.
 - Deferred work: the blueprint's `## Out of scope`, non-normative, one line per item. Never counted in progress.
 - Lean artifacts. Templates ask for intent, contracts, decisions. No WHEN/THEN catalogues, no implementation detail the code will show.
-- CLI reports state and serves instructions. Process (TDD, review gates) belongs to skills, opt-in.
+- CLI reports state and serves instructions. One exception: `nabu ship` pushes bookmarks and opens PRs. Process (TDD, review gates) belongs to skills, opt-in.
 
 ## Tests
 

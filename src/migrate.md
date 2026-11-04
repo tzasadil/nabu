@@ -37,6 +37,7 @@ File formats. All TOML keys not listed here are errors.
   - Optional in `[artifact]`: `description`, `instruction`. Optional in `[build]`: `instruction`.
   - Optional top level: `description`, `stack` (template file name, for example `stack = "stack.md"`).
   - Optional `[check]` table, read by `nabu check`: `proofs` (heading of the section whose ticked boxes need a proof), `gates` (heading of the section `--tick-gates` ticks), and a `[check.markers]` table that maps each heading needing a code marker to the comment tags it may carry (`[]` accepts any resolving link). A heading may fill only one role. Headings match exactly, ignoring case.
+  - Optional `[ship]` table, read by `nabu ship`: `body` (heading of the section that becomes the PR body). Without it the PR body is the revision description. Add the built-in `[ship]` table, `body = "Feature description"`, when the template keeps that heading.
   - OpenSpec keys with no nabu key: `generates`, `requires`, `apply.requires`, `apply.tracks`. Drop them.
   - Source YAML folded text (`>`) joins its lines with one space, and a blank line is a line break. Write the result as a multi-line TOML string.
 - Tablets carry no schema: every tablet uses the config `schema`.

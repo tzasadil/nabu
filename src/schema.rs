@@ -20,6 +20,8 @@ pub struct Schema {
     pub build: Build,
     /// DECISION: optional, because only `nabu check` needs it. It fails with a fix when absent.
     pub check: Option<Check>,
+    /// DECISION: optional => a schema without it still ships, with the revision description as each PR body.
+    pub ship: Option<Ship>,
 }
 
 /// The content of a tablet file or a slice file. `id` names it in `instructions <id>` and `[rules]`.
@@ -51,6 +53,14 @@ pub struct Check {
     /// Heading -> the comment tags its entries may carry. An empty list accepts any resolving link.
     #[serde(default)]
     pub markers: BTreeMap<String, Vec<String>>,
+}
+
+/// What `nabu ship` reads from a tablet or slice file.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ship {
+    /// Heading of the section that becomes the PR body. Matched like the `[check]` headings.
+    pub body: String,
 }
 
 /// The form in which headings are compared.
