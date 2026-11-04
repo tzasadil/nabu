@@ -27,6 +27,8 @@ You implement one target by editing files.
 - Focused proof for the change: a focused test, type check, or run.
 - Before you report done: the repo's static analyzers (lint, type check, format) and the focused tests are green. This is not a tracked box, but it is never skipped.
 - Run full test suite at most once; pipe it to a file.
+- Change to a migration, a database rule, a store query, or the seed -> its focused database test is part of the focused proof.
+- Repo ships dev fixtures (a seed script) -> a new or changed feature extends them in the same change, so the feature is testable.
 - Call a failure pre-existing only after reproducing it on the base revision. Otherwise report it as unexplained.
 - Batch implementation, then run all verification - not after every edit.
 - A search for leftovers (old names, removed fields, deleted values) covers every file type in the repo, not only the extensions the plan names. Skip only dependency and build output. Code, templates, styles, i18n and other JSON, SQL, docs, and tests all count.
