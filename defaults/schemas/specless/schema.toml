@@ -39,9 +39,11 @@ Pause if you hit blockers or need clarification. Ask the user.
 proofs = "Contracts"
 gates = "Completion gates"
 
-# A decision's comment carries `DECISION:`, and so on: `rg 'DECISION:'` lists the lasting decisions after the tablets are gone.
+# Any tag satisfies any section: one comment can carry a decision and the work it defers, so a
+# Decision entry may point at a `TODO:`. A per-section tag forced a second comment on the same point.
+# `rg 'DECISION:|GOTCHA:|TODO:|ASK:'` lists the lasting notes after the tablets are gone.
 [check.markers]
-"Agent Decisions" = ["DECISION:"]
-"User Decisions" = ["DECISION:"]
-"Gotchas" = ["GOTCHA:"]
-"Out of scope" = ["TODO:", "ASK:"]
+"Agent Decisions" = ["DECISION:", "GOTCHA:", "TODO:", "ASK:"]
+"User Decisions" = ["DECISION:", "GOTCHA:", "TODO:", "ASK:"]
+"Gotchas" = ["DECISION:", "GOTCHA:", "TODO:", "ASK:"]
+"Out of scope" = ["DECISION:", "GOTCHA:", "TODO:", "ASK:"]

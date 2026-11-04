@@ -7,7 +7,7 @@ use std::process::Command;
 use tempfile::TempDir;
 
 /// A throwaway repo: `src/lib.rs` (`fn parse` under `DECISION:` and `TODO:` comments, untagged `fn parses_once` test),
-/// `src/trap.rs` (`fn trap` under a `GOTCHA:` comment), and `src/plan.rs` (decisions whose comments name a slice or the artifact).
+/// `src/trap.rs` (`fn trap` under a `GOTCHA:` comment), `src/plain.rs` (untagged `fn plain`), and `src/plan.rs` (decisions whose comments name a slice or the artifact).
 struct Repo {
     _tmp: TempDir,
     dir: PathBuf,
@@ -34,6 +34,7 @@ impl Repo {
             "// DECISION: parse once.\n// TODO: stream later.\nfn parse() {}\n\n#[test]\nfn parses_once() {}\n",
         );
         repo.write("src/trap.rs", "// GOTCHA: order.\nfn trap() {}\n");
+        repo.write("src/plain.rs", "// Plain note.\nfn plain() {}\n");
         // The two sites sit more than the tag window apart, so each hit sees only its own comment.
         repo.write(
             "src/plan.rs",
@@ -122,6 +123,20 @@ fn every_entry_with_a_resolving_marker_exits_zero() {
 }
 
 #[test]
+fn entries_of_different_sections_may_share_one_tagged_comment() {
+    // A decision whose site holds only a `GOTCHA:`, and an out-of-scope item on the same comment.
+    let decision = "- Order matters. [[src/trap.rs::fn trap]]";
+    let out_of_scope = format!("{BOUNDARY}\n- Later work. [[src/trap.rs::fn trap]]");
+    let out = Repo::new()
+        .tablet(&blueprint(decision, &out_of_scope))
+        .check();
+    assert_eq!(
+        (out.code, out.stdout.as_str()),
+        (0, "nabu/tablets/demo.md: 7 entries, 0 errors\n")
+    );
+}
+
+#[test]
 fn a_missing_tablet_is_the_usual_error() {
     let repo = Repo::new();
     repo.write("nabu/tablets/other.md", "# Other\n");
@@ -137,7 +152,7 @@ fn a_missing_tablet_is_the_usual_error() {
 
 #[test]
 fn marker_findings_fail_with_one_line_each() {
-    let decision = "- No marker.\n- Empty why. [[none: ]]\n- Bad form. [[src/lib.rs]]\n- Missing file. [[src/gone.rs::x]]\n- Missing symbol. [[src/lib.rs::fn render]]\n- Wrong tag. [[src/trap.rs::fn trap]]";
+    let decision = "- No marker.\n- Empty why. [[none: ]]\n- Bad form. [[src/lib.rs]]\n- Missing file. [[src/gone.rs::x]]\n- Missing symbol. [[src/lib.rs::fn render]]\n- No tag. [[src/plain.rs::fn plain]]";
     let out = Repo::new().tablet(&blueprint(decision, BOUNDARY)).check();
     assert_failed_with(
         &out,
@@ -147,7 +162,7 @@ fn marker_findings_fail_with_one_line_each() {
             "error: nabu/tablets/demo.md:7: link is not `[[<path>::<symbol>]]`: `[[src/lib.rs]]`",
             "error: nabu/tablets/demo.md:8: link path does not exist: `src/gone.rs`",
             "error: nabu/tablets/demo.md:9: symbol `fn render` not found in `src/lib.rs`",
-            "error: nabu/tablets/demo.md:10: no `DECISION:` comment at `fn trap` in `src/trap.rs`",
+            "error: nabu/tablets/demo.md:10: no `DECISION:` or `GOTCHA:` or `TODO:` or `ASK:` comment at `fn plain` in `src/plain.rs`",
             "nabu/tablets/demo.md: 11 entries, 6 errors",
         ],
     );

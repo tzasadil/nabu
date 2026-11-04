@@ -23,12 +23,12 @@ Run `nabu` and write files from the repo root: its paths are root-relative.
 2. **Check state.** `nabu status <tablet>` for each. Not `ready to archive` -> show what is open and ask before going on.
 3. **Check decisions in code.** Run `nabu check <tablet>` once: it checks every slice of a stack. Verify already wrote the markers.
    - Clean -> nothing to do.
-   - An entry without a marker, or one whose marker no longer resolves -> propose a short comment with its tag (`DECISION:`, `GOTCHA:`, `TODO:`, `ASK:`) at the code it governs, or `[[none: <why>]]`.
+   - An entry without a marker, or one whose marker no longer resolves -> link an existing tagged comment that covers it (any tag), else propose a short comment with its tag (`DECISION:`, `GOTCHA:`, `TODO:`, `ASK:`) at the code it governs, or `[[none: <why>]]`.
    - A contract whose proof no longer resolves -> report it: the test that guarded it is gone.
    - An entry that is no longer true -> report it, no comment.
 4. **Settle deferred work.** Read `## Out of scope` of the tablet file, or of every slice file of a stack. Propose one disposition per deferred item (plain boundary lines need none):
    - **keep:** stays as the `TODO:` comment its marker points to. Write one only when step 3 found it missing, and only for a known shortcut in shipped code.
-   - **drop:** discarded. Delete the `TODO:` comment its marker points to. The line goes with the tablet and survives only in history.
+   - **drop:** discarded. Delete the `TODO:` comment its marker points to, unless another entry links it or it still holds a lasting point: then cut only the dropped part. The line goes with the tablet and survives only in history.
 5. **Approve.** Ask once for the whole set: tablets to retire, proposed comments, and every item disposition. Retiring deletes the tablet files and stack folders.
 6. **Retire each tablet.**
    - IFF `.jj/` exists: the whole run lands in one revision on top of the stack that holds only the retirements => it ships as the top PR and the slices stay untouched.

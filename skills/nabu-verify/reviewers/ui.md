@@ -24,6 +24,11 @@ You are **ui-agent**. Find user-visible, accessibility, interaction, and fronten
 - Undefined values never render as a real number (0 for a zero denominator).
 - Reuse shared components and design-system tokens.
 - Buttons read as controls: visible border and background.
+- Confirmations use one shared, styled modal component, reused on every page. Never native `window.confirm`, `alert`, or `prompt`. No shared modal yet -> the fix creates it.
+- Navigation sidebar: every entry has an icon.
+  - Each icon matches the subject of its page.
+  - No two icons are the same or look alike.
+  - Diff touches the sidebar -> check every entry, not only new ones. The fix may swap a pre-existing icon, for example when a new entry fits it better or an old icon clashes. Report it as a finding, not a note.
 
 ### UI_COPY_BREVITY
 

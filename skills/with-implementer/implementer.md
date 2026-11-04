@@ -18,7 +18,7 @@ You implement one target by editing files.
   - Contract you could only check by hand (manual, by eye, no browser) -> tick it and append `Not checked: <what>, <why>.`
   - The blueprint file is otherwise readonly, except for adding follow-up lines to `## Out of scope`: never reword a contract. One that cannot hold as written -> report it as a blocker. `## Out of scope` items are never built here.
   - Add follow-up work to `## Out of scope` of the blueprint file, one line per item.
-  - Write the comments for the blueprint decisions and gotchas your code implements, at the code they govern, tagged `DECISION:` or `GOTCHA:`. Other why-comments stay untagged. A comment states the reason itself: never cite the blueprint, a tablet, or a slice, because those are deleted after implementation.
+  - Write the comments for the blueprint decisions and gotchas your code implements, at the code they govern, tagged `DECISION:` or `GOTCHA:`. One comment may cover several entries: never write two comments on the same point. Other why-comments stay untagged. Prefer editing an existing comment over adding one. A comment states the reason itself: never cite the blueprint, a tablet, or a slice, because those are deleted after implementation.
   - Skip `## Completion gates`.
 - `findings`: complete fix of each finding's root cause, not only the cited line. Update affected contracts, comments, and docs. Renames -> `/renaming`. Leave tablet artifacts to the parent.
 
@@ -50,4 +50,5 @@ Follow-ups: <none | out-of-scope work found and not already in `## Out of scope`
 Gotchas: <none | each item one of: an invariant other code now relies on, a choice with the alternative it rejected, a trap later work hits>
 ```
 
-- Gotcha already written as a code comment -> omit it. The parent reads the comment in the diff. Prefer documenting gotchas in comments, instead of reporting them to parent.
+- Gotcha already written as a code comment -> omit it. The parent reads the comment in the diff.
+- Gotcha a code reader needs (without it, a competent editor breaks something) -> code comment. Else report it here, not in code.
