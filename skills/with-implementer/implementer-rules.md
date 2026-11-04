@@ -16,3 +16,9 @@ Apply when the batch touches user-facing code. Each line is a defect the verify 
 - Failures show the client's own copy. Raw transport, HTML, or parser error text never reaches the user.
 - Confirmation popup for destructive actions.
 - Paginate unbounded DB lists shown to users.
+
+## Verification
+
+Each line is an overclaim `debugging-duck` kept finding in done reports.
+
+- A claim that something works names what the check ran on: build, loader, entry path. A sibling build, a test-only loader, or a direct internal call leaves the shipped path unchecked => say so.

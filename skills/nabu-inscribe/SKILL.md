@@ -49,6 +49,7 @@ Run `nabu` and write artifacts from the repo root: its paths are root-relative. 
 
 ## Artifact intent
 
+- Design within [learned-rules.md](learned-rules.md): its `Design` rules shape the blueprint.
 - Scope stack artifacts to the current slice's declared responsibility so later slices remain independent.
 - Contracts in the blueprint are the build checklist. Deferred work goes in `## Out of scope`, one line per item. The implementer derives the work steps, so the blueprint holds no step list.
 - Local, loosely coupled design. Easy deletion > speculative extensibility.
