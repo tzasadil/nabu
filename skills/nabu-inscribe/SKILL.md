@@ -22,6 +22,7 @@ Run `nabu` and write artifacts from the repo root: its paths are root-relative. 
    - jj, plain tablet: `@` empty -> `jj describe -m "<name>"` and use it. `@` holds more than about 20 changed lines -> `jj new -m "<name>"` first.
 2. **Scaffold**
    - New plain tablet: `nabu new "<name>"`
+   - New plain tablet whose request targets everything in a root `HANDOFF-<topic>.md` -> `mv` it to `nabu/tablets/<name>.handoff.md`.
    - Stack slices already exist from `nabu-outline`. Target the explicitly named one.
    - Declared slice with no slice file (`nabu status` error) -> scaffold every missing slice in N order. jj: `jj edit <stack-rev>`, `nabu new <tablet>/<slice>`, then `jj new --insert-after <slice N-1 revision, or stack-rev for N=1> -m "<tablet> <N>: <slice>"`. Then edit the target revision.
    - `stack.md` is the cross-slice source of truth. jj: it lives in the stack revision. Edit it there, or move a slice-side edit with `jj squash -u --keep-emptied --from @ --to <stack-rev> <path>`. Without `--keep-emptied` an emptied slice revision is abandoned.

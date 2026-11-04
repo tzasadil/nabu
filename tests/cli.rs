@@ -1029,6 +1029,62 @@ fn archive_creates_the_archive_folder_when_missing() {
 }
 
 #[test]
+fn archive_moves_a_plain_tablet_with_its_handoff() {
+    let sandbox = Sandbox::with_fixture("repo");
+    sandbox.write(&format!("nabu/tablets/{PLAIN}.handoff.md"), "# Handoff\n");
+    let mut out = None;
+    let dates = dates_around(FAR_EAST, || {
+        out = Some(sandbox.nabu_env(&["archive", PLAIN], &[("TZ", FAR_EAST)]));
+    });
+    assert_eq!(
+        mask_dates(&show(&out.unwrap()), &dates),
+        format!("exit 0\nnabu/archive/[DATE]-{PLAIN}.md\nnabu/archive/[DATE]-{PLAIN}.handoff.md\n")
+    );
+    let date = archived_date(&sandbox, PLAIN);
+    let handoff = format!("nabu/archive/{date}-{PLAIN}.handoff.md");
+    assert_eq!(
+        fs::read_to_string(sandbox.repo.join(handoff)).unwrap(),
+        "# Handoff\n"
+    );
+    assert!(
+        fs::read_dir(sandbox.repo.join("nabu/tablets"))
+            .unwrap()
+            .all(|entry| {
+                !entry
+                    .unwrap()
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with(PLAIN)
+            })
+    );
+}
+
+#[test]
+fn archive_refuses_when_the_handoff_target_exists() {
+    let sandbox = Sandbox::with_fixture("repo");
+    sandbox.write(&format!("nabu/tablets/{PLAIN}.handoff.md"), "# Handoff\n");
+    // Tomorrow covers a midnight that passes between this read and the run.
+    let today = date_in(FAR_EAST);
+    let tomorrow = today
+        .parse::<jiff::civil::Date>()
+        .unwrap()
+        .tomorrow()
+        .unwrap()
+        .to_string();
+    for date in [&today, &tomorrow] {
+        sandbox.write(&format!("nabu/archive/{date}-{PLAIN}.handoff.md"), "");
+    }
+    // The tablet must stay too: both targets are checked before the first rename.
+    let report = assert_refused_env(&sandbox, &["archive", PLAIN], &[("TZ", FAR_EAST)]);
+    assert!(
+        mask_dates(&report, &[today, tomorrow]).starts_with(&format!(
+            "exit 1\nerror: nabu/archive/[DATE]-{PLAIN}.handoff.md already exists\n"
+        )),
+        "{report}"
+    );
+}
+
+#[test]
 fn archive_ignores_a_broken_schema_and_the_old_layout() {
     let sandbox = Sandbox::with_fixture("repo");
     sandbox.write("nabu/config.toml", "schema = \"no-such-schema\"\n");

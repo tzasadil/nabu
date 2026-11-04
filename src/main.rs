@@ -67,7 +67,7 @@ enum Command {
         /// `<tablet>` or `<tablet>/<slice>`; for `stack`, `<tablet>`
         target: String,
     },
-    /// Move a finished tablet to `nabu/archive/YYYY-MM-DD-<tablet>[.md]`
+    /// Move a finished tablet and its handoff to `nabu/archive/YYYY-MM-DD-<tablet>[.md]`
     Archive {
         /// `<tablet>`; the whole tablet moves, stack and slices included
         target: String,

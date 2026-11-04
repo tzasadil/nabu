@@ -7,6 +7,7 @@
 - jj native. Git optional => no git calls. No commits as a side effect.
 - Term: tablet = one unit of planned work (upstream: change). "Change" means a jj revision only.
 - Layout: plain tablet = one file `nabu/tablets/<name>.md`. Archive `nabu/archive/YYYY-MM-DD-<name>.md`, or the dated folder for a stack.
+- Handoff a tablet fully covers: `nabu/tablets/<name>.handoff.md`, or `handoff.md` in the stack folder. Never a tablet. Archives with its tablet.
 - Stacks first class. Stacked tablet = folder `nabu/tablets/<name>/` with `stack.md` and one file `<N>-<slice>.md` per slice. Every command handles plain and stacked tablets.
 - One artifact per schema: a tablet or slice file is the artifact. Tablets carry no metadata: every tablet uses the config `schema`.
 - Configurable. Artifacts, templates, rules come from schema + `config.toml`. No artifact names hard-coded in command logic.

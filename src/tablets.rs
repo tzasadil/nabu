@@ -71,6 +71,13 @@ pub fn split_target<'a>(target: &'a str, command: &str) -> Result<(&'a str, Opti
 /// Tablet and slice files are Markdown. The extension is fixed, so a name maps to one file.
 pub const EXTENSION: &str = ".md";
 
+/// A root handoff the tablet fully covers moves next to it: `nabu/tablets/<name>.handoff.md` for a
+/// plain tablet, `nabu/tablets/<name>/handoff.md` in a stack folder. The `.` keeps it apart from
+/// tablet names, which never hold one.
+/// TODO: one handoff per tablet. Revisit when two handoffs target one tablet: keep the topic in the
+/// name and match a pattern in `list_tablets` and `archive`.
+pub const HANDOFF_EXTENSION: &str = ".handoff.md";
+
 #[derive(Debug)]
 pub struct Tablet {
     pub name: String,
@@ -99,6 +106,18 @@ impl Tablet {
         match &self.kind {
             TabletKind::Plain { file } => file,
             TabletKind::Stacked { dir } => dir,
+        }
+    }
+
+    /// The handoff file next to a plain tablet, and its path as messages print it. `None` for a
+    /// stack: its handoff lives inside the folder and moves with it.
+    pub fn sibling_handoff(&self) -> Option<(PathBuf, String)> {
+        match &self.kind {
+            TabletKind::Plain { file } => Some((
+                file.with_file_name(format!("{}{HANDOFF_EXTENSION}", self.name)),
+                format!("nabu/tablets/{}{HANDOFF_EXTENSION}", self.name),
+            )),
+            TabletKind::Stacked { .. } => None,
         }
     }
 
@@ -175,13 +194,16 @@ pub fn listing<'a>(names: impl IntoIterator<Item = &'a str>) -> String {
 
 /// Active tablets only: `nabu/archive/` is never searched and never listed.
 /// Every folder and every `.md` file is a tablet name, even an invalid one: lookup rejects it, so
-/// `list` shows it as an error row instead of hiding a stray file. Other files are ignored.
+/// `list` shows it as an error row instead of hiding a stray file. Handoffs and other files are ignored.
+/// A handoff left behind by a hand-deleted tablet is hidden too: nothing reads it anymore.
 pub fn list_tablets(root: &Path) -> Result<Vec<String>> {
     let mut names: Vec<String> = entries(&tablets_dir(root), "nabu/tablets")?
         .into_iter()
         .filter_map(|(name, path)| {
             if path.is_dir() {
                 Some(name)
+            } else if name.ends_with(HANDOFF_EXTENSION) {
+                None
             } else {
                 name.strip_suffix(EXTENSION).map(str::to_string)
             }
@@ -563,6 +585,7 @@ mod tests {
                 "nabu/tablets/c.md",
                 "nabu/tablets/notes.txt",
                 "nabu/tablets/.hidden.md",
+                "nabu/tablets/a.handoff.md",
             ],
             &[
                 "nabu/tablets/b",

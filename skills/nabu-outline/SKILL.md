@@ -19,7 +19,9 @@ description: Use when a net-new feature is too large for one reviewable PR and n
 3. **Present the design.** Boundaries, components, data flow, failure behavior, testing intent. Each slice: name, responsibility, dependency order. Align with the user section by section.
 4. **Design the stack.** Sequential vertical slices, each easy to review without asking whether to split. Ground each slice in the reuse audit. Design within [learned-rules.md](../nabu-inscribe/learned-rules.md). Then write it:
    - IFF `.jj/` exists: pick the stack revision before the first write. `@` empty -> `jj describe -m "<tablet>: stack"`, else `jj new -m "<tablet>: stack"`.
-   - `nabu new <tablet> --stack`, then write `stack.md` from `nabu instructions stack <tablet>`.
+   - `nabu new <tablet> --stack`.
+   - Request targets everything in a root `HANDOFF-<topic>.md` -> `mv` it to `nabu/tablets/<tablet>/handoff.md`.
+   - Write `stack.md` from `nabu instructions stack <tablet>`.
 5. **Run opponent critique.**
    - Resolve this skill's directory to `{skillRoot}`.
    - Spawn one `nabu-opponent` agent. Profile unavailable -> a read-only explore agent. Give it only the design or absolute `@path/to/stack.md` path, the source (issue, design docs) when one exists outside chat, plus `@{skillRoot}/reviewers/opponent.md`.

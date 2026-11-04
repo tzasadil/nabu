@@ -9,7 +9,7 @@ use crate::config::Config;
 use crate::error::{Error, Result};
 use crate::layers::Layers;
 use crate::schema::{self, heading_key};
-use crate::tablets::{EXTENSION, split_slice_stem};
+use crate::tablets::{EXTENSION, HANDOFF_EXTENSION, split_slice_stem};
 use std::process::{Command, Output, Stdio};
 
 /// Shared bases. A PR head on one of them would move trunk.
@@ -494,12 +494,12 @@ fn plan(range: &str) -> Result<Vec<Pr>> {
 
 /// A plain tablet `nabu/tablets/<tablet>.md` or a slice `nabu/tablets/<tablet>/<N>-<slice>.md`.
 /// Matched as a path suffix: jj prints paths from the jj workspace root, which may sit above the nabu root.
-/// The stack file never matches.
+/// The stack file and a tablet's handoff never match.
 fn is_artifact(path: &str) -> bool {
     let parts: Vec<&str> = path.split('/').collect();
     let is_md = |file: &str| file.ends_with(EXTENSION);
     match parts.as_slice() {
-        [.., "nabu", "tablets", file] => is_md(file),
+        [.., "nabu", "tablets", file] => is_md(file) && !file.ends_with(HANDOFF_EXTENSION),
         [.., "nabu", "tablets", _, file] => file
             .strip_suffix(EXTENSION)
             .is_some_and(|stem| split_slice_stem(stem).is_some()),
@@ -675,6 +675,8 @@ mod tests {
         assert!(is_artifact("nabu/tablets/demo.md"));
         assert!(is_artifact("ws/nabu/tablets/demo/2-second.md"));
         assert!(!is_artifact("nabu/tablets/demo/stack.md"));
+        assert!(!is_artifact("nabu/tablets/demo.handoff.md"));
+        assert!(!is_artifact("nabu/tablets/demo/handoff.md"));
         assert!(!is_artifact("nabu/archive/demo.md"));
         assert!(!is_artifact("docs/demo.md"));
     }

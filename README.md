@@ -10,7 +10,7 @@
 
 A small CLI for spec-driven development, built around jj and stacked pull requests. Heavily inspired by [OpenSpec](https://github.com/Fission-AI/OpenSpec).
 
-Work is planned in **tablets**. A tablet is one Markdown file for one piece of work, `nabu/tablets/<name>.md`: its contracts are the build checklist, and its `## Out of scope` holds deferred work.
+Work is planned in **tablets**. A tablet is one Markdown file for one piece of work, `nabu/tablets/<name>.md`: its contracts are the build checklist, and its `## Out of scope` holds deferred work. A handoff the tablet fully covers sits next to it as `<name>.handoff.md` and archives with it.
 
 ## Built for jj and stacked PRs
 
