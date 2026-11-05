@@ -162,7 +162,7 @@ fn marker_findings_fail_with_one_line_each() {
             "error: nabu/tablets/demo.md:7: link is not `[[<path>::<symbol>]]`: `[[src/lib.rs]]`",
             "error: nabu/tablets/demo.md:8: link path does not exist: `src/gone.rs`",
             "error: nabu/tablets/demo.md:9: symbol `fn render` not found in `src/lib.rs`",
-            "error: nabu/tablets/demo.md:10: no `DECISION:` or `GOTCHA:` or `TODO:` or `ASK:` comment at `fn plain` in `src/plain.rs`",
+            "error: nabu/tablets/demo.md:10: no `DECISION:` or `GOTCHA:` or `REVISIT:` or `TODO:` or `ASK:` comment at `fn plain` in `src/plain.rs`",
             "nabu/tablets/demo.md: 11 entries, 6 errors",
         ],
     );

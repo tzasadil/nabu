@@ -15,7 +15,7 @@ Keep the `## Completion gates` lines with the template wording. Add a gate only 
 
 Checkboxes go only under `## Contracts` and `## Completion gates`. Every checkbox in this file counts as progress, so a box anywhere else becomes a stray task.
 
-`## Out of scope` is not a contract. One line per item: where this change stops, or work deferred to later. Findings from review or implementation that must not widen scope go here too. After implementation each line carries `[[<path>::<symbol>]]`, pointing at the `TODO:` comment (`ASK:` for an open product question) that holds why it was deferred, the upgrade path, and the revisit trigger. A deferred line with no place in code carries `[[none: <why>]]` and its revisit trigger on the line itself. A plain boundary line carries `[[none: boundary]]`.
+`## Out of scope` is not a contract. One line per item: where this change stops, or work deferred to later. Findings from review or implementation that must not widen scope go here too. After implementation each line carries `[[<path>::<symbol>]]`, pointing at the `REVISIT:` comment (`ASK:` for an open product question) that holds why it was deferred, the upgrade path, and the revisit trigger. A deferred line with no place in code carries `[[none: <why>]]` and its revisit trigger on the line itself. A plain boundary line carries `[[none: boundary]]`.
 
 Decision, gotcha, and Out of scope entries get their `[[…]]` markers in `nabu-verify`, after the code exists. Leave them off here.
 
@@ -44,10 +44,10 @@ proofs = "Contracts"
 gates = "Completion gates"
 
 # Any tag satisfies any section: one comment can carry a decision and the work it defers, so a
-# Decision entry may point at a `TODO:`. A per-section tag forced a second comment on the same point.
-# `rg 'DECISION:|GOTCHA:|TODO:|ASK:'` lists the lasting notes after the tablets are gone.
+# Decision entry may point at a `REVISIT:`. A per-section tag forced a second comment on the same point.
+# `rg 'DECISION:|GOTCHA:|REVISIT:|TODO:|ASK:'` lists the lasting notes after the tablets are gone.
 [check.markers]
-"Agent Decisions" = ["DECISION:", "GOTCHA:", "TODO:", "ASK:"]
-"User Decisions" = ["DECISION:", "GOTCHA:", "TODO:", "ASK:"]
-"Gotchas" = ["DECISION:", "GOTCHA:", "TODO:", "ASK:"]
-"Out of scope" = ["DECISION:", "GOTCHA:", "TODO:", "ASK:"]
+"Agent Decisions" = ["DECISION:", "GOTCHA:", "REVISIT:", "TODO:", "ASK:"]
+"User Decisions" = ["DECISION:", "GOTCHA:", "REVISIT:", "TODO:", "ASK:"]
+"Gotchas" = ["DECISION:", "GOTCHA:", "REVISIT:", "TODO:", "ASK:"]
+"Out of scope" = ["DECISION:", "GOTCHA:", "REVISIT:", "TODO:", "ASK:"]

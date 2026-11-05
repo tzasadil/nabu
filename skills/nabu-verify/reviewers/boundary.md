@@ -36,7 +36,7 @@ Type clarity is in scope inside modules too.
 
 - Illegal states unrepresentable: sum and product types over flag soups (`isLoading` + `error?` + `data?`, `status: string`).
   - Evidence bar: name the call that reaches the invalid state and the consumer that mishandles it.
-  - Missing discriminator only with growth evidence: a second kind, a one-case switch, a TODO, or a planned requirement.
+  - Missing discriminator only with growth evidence: a second kind, a one-case switch, a `REVISIT:`, or a planned requirement.
 - Boundary data (JSON, HTTP, LLM, persistence, messages, files, env) is parsed with a schema: Zod in TypeScript (`z.infer`, reuse existing schemas), the framework binder elsewhere.
   - Casts, fallbacks, and hand-built shape checks are not validation.
   - A hand-rolled guard needs a stated reason.

@@ -47,7 +47,7 @@ nabu init --local    # per project setup
 
 ## Extras
 
-- **Deferred work stays out of scope.** Each blueprint's `## Out of scope` lists deferred work, one line per item, with a pointer to its `TODO:` in code. It never widens scope and never counts toward progress.
+- **Deferred work stays out of scope.** Each blueprint's `## Out of scope` lists deferred work, one line per item, with a pointer to its `REVISIT:` in code. It never widens scope and never counts toward progress.
 
 ## What nabu avoids
 

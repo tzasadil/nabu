@@ -74,11 +74,11 @@ Changed and added code only.
 - Comments explain why: workarounds, edge cases, constraints, non-obvious dependency behavior.
 - Fix comments that misdescribe their code.
 - A comment or doc that states third-party behavior, a size, or a speed cites its source (doc URL, command that ran, path), or says it is unverified. Memory, an anonymous forum comment, or a short sample is no source. (L30)
-- `TODO:` states the shortcut, upgrade path, and revisit trigger. Add missing parts when the code makes them clear, else report.
+- `REVISIT:` states the shortcut, upgrade path, and revisit trigger. Add missing parts when the code makes them clear, else report.
 - Repair stale or missing usage, API, migration, and operations docs. Fix false statements first.
 - Generated docs: fix the source.
 - No planning names or slice numbers in permanent comments.
-- One point, one comment, at one site. Two comments that say the same thing (a `GOTCHA:` and a `TODO:`, a callee and its caller) -> merge into one, keep the tag that fits best, and repoint the markers of both.
+- One point, one comment, at one site. Two comments that say the same thing (a `GOTCHA:` and a `REVISIT:`, a callee and its caller) -> merge into one, keep the tag that fits best, and repoint the markers of both.
 - A gotcha comment, tagged or not, meets the tag bar in MARKERS. Fails it -> delete the comment.
 - Prefer editing or deleting a comment over adding one.
 - Cut a comment to its point: no restated context, no second wording of the same reason.
@@ -96,8 +96,8 @@ Spec mode only.
 
 Spec mode only. You own marker sync => the parent fills only gaps its own fixes open.
 
-- Each Agent Decision, Gotcha, and `## Out of scope` entry the code implements: `DECISION:`, `GOTCHA:`, or `TODO:` tag at the governing site, `[[<path>::<symbol>]]` appended to the entry.
-- A tagged comment that already covers the entry -> link it, whatever its tag: a Decision may link a `TODO:`. Several entries may link one comment. Never add a second comment on the same point to match the entry's section.
+- Each Agent Decision, Gotcha, and `## Out of scope` entry the code implements: `DECISION:`, `GOTCHA:`, or `REVISIT:` tag at the governing site, `[[<path>::<symbol>]]` appended to the entry.
+- A tagged comment that already covers the entry -> link it, whatever its tag: a Decision may link a `REVISIT:`. Several entries may link one comment. Never add a second comment on the same point to match the entry's section.
 - User Decision or product decision with no single governing site -> `[[none: product decision]]`. Never a comment only to satisfy the gate.
 - Never tag a file that is immutable once applied (applied migrations, generated code). Tag the code that relies on it.
 - A tag states a present-tense constraint or trap that a reader of the code alone needs: deleting it would let a competent editor break something or re-add a rejected option. No history (`stays`, `no longer`, `old`, `retired`), no process reasons (size limits, which slice), no caller list in a callee, one site per decision. Deploy-time notes (release order) go to the PR description. Fails the bar -> `[[none: <why>]]`, no tag.
