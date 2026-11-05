@@ -21,7 +21,7 @@ Critique one proposed tablet or slice, resolve verified findings, leave its arti
 
 - Spawn each reviewer read-only, once per phase run.
   - Artifacts: `nabu-artifacts` agent. Fallback: explore agent.
-  - Opponent: `nabu-opponent` agent. Fallback: explore agent.
+  - Opponent: `opponent` agent. Fallback: explore agent.
 - Spawn strictly in order: artifacts, resolve, opponent, resolve. Never in parallel: the opponent must critique the fixed bundle.
 - Pass only the target paths, the user request text, and the absolute paths of `{skillRoot}/reviewers/shared.md` and the reviewer's instruction file.
 - Fenced `md` containing parseable XML with `<critique agent="..." status="findings|empty|error">`.

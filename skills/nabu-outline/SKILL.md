@@ -26,7 +26,7 @@ Caller pre-approved the slicing (a brief that says so) -> steps 3 and 6 present 
    - Write `stack.md` from `nabu instructions stack <tablet>`.
 5. **Run opponent critique.**
    - Resolve this skill's directory to `{skillRoot}`.
-   - Spawn one `nabu-opponent` agent. Profile unavailable -> a read-only explore agent. Give it only the design or absolute `@path/to/stack.md` path, the source (issue, design docs) when one exists outside chat, plus `@{skillRoot}/reviewers/opponent.md`.
+   - Spawn one `opponent` agent. Profile unavailable -> a read-only explore agent. Give it only the design or absolute `@path/to/stack.md` path, the source (issue, design docs) when one exists outside chat, plus `@{skillRoot}/reviewers/opponent.md`.
    - `empty` = clean.
    - Resolve every finding with a fix, evidence-backed pushback, or a user decision.
    - Re-present changed design sections. Return to exploration when critique changes the approved direction.

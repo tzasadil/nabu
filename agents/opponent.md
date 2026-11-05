@@ -1,6 +1,6 @@
 ---
-name: nabu-opponent
-description: Runs the opponent critique of a nabu design. Spawned only by nabu-inscribe, nabu-outline.
+name: opponent
+description: Runs one opponent critique from the instruction file the prompt names. Spawned by any skill that ships a critique instruction file.
 tools:
   [
     Read,
