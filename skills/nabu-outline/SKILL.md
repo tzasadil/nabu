@@ -14,6 +14,8 @@ description: Use when a net-new feature is too large for one reviewable PR and n
 
 ## Workflow
 
+Caller pre-approved the slicing (a brief that says so) -> steps 3 and 6 present without asking, proceed. Step 2 questions and step 5 user decisions still go to the user.
+
 1. **Audit reuse.** Inspect code, `AGENTS.md`, docs, and recent history yourself. No subagent. Record reusable foundations and real gaps with paths.
 2. **Grill the user** relentlessly, one question at a time, until every material ambiguity is resolved. For each big decision, offer two or three viable approaches and mark one as recommended. `Defaults` in `learned-rules.md` settle recurring questions. Use `AskUserQuestion` tool. Phrase every question with the `asking-question` skill.
 3. **Present the design.** Boundaries, components, data flow, failure behavior, testing intent. Each slice: name, responsibility, dependency order. Align with the user section by section.
@@ -52,4 +54,4 @@ description: Use when a net-new feature is too large for one reviewable PR and n
 
 ## Handoff
 
-After approval and the jj chain, end this skill, then continue to `/nabu-inscribe <tablet>/1`. No confirmation.
+After approval (or pre-approval) and the jj chain, end this skill, then continue to `/nabu-inscribe <tablet>/1`. No confirmation.
