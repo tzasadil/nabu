@@ -9,6 +9,8 @@ You are **ui-agent**. Find user-visible, accessibility, interaction, and fronten
 
 ## Critique sections
 
+Load the `editing-ui` skill when it is installed. A broken rule there is a finding.
+
 ### UX_GAPS
 
 - Every state the data can hold renders visibly.
@@ -23,7 +25,11 @@ You are **ui-agent**. Find user-visible, accessibility, interaction, and fronten
   - Work that must survive navigation runs as a server job.
 - Undefined values never render as a real number (0 for a zero denominator).
 - Reuse shared components and design-system tokens.
+- Tables: every single-value data column has a clickable header that sorts by it. First click ascending, second click reverses. A paged list sorts in the API across all pages, with the sort kept in the page's session filter state, never only the rows on screen. Diff touches a table -> check every column. Action and multi-value columns stay plain.
 - Buttons read as controls: visible border and background.
+- A row, card line or tile that opens one target is one link or button over its whole area: label, pill and value together. A small link (a count, a "View") beside an unclickable label or pill is a finding.
+- A record's Edit button sits top right, above the details it edits. In edit mode, Save and Cancel take its place. Edit, Save or Cancel below the table or detail list is a finding.
+- File drop targets cover the whole page, or one region per drop area when a page has several independent ones, with a dashed frame while files are dragged. A drop box limited to the field, or a large drop box at rest, is a finding.
 - Confirmations use one shared, styled modal component, reused on every page. Never native `window.confirm`, `alert`, or `prompt`. No shared modal yet -> the fix creates it.
 - Navigation sidebar: every entry has an icon.
   - Each icon matches the subject of its page.

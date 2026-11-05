@@ -88,7 +88,7 @@ Learning loop for the `nabu-*` skills. A nabu session is one that loaded a `nabu
 | Answers to the same kind of question differ across changes | Real product choice. No rule |
 | Rejected in 2+ distinct changes | Narrow the reviewer rule that produced it, or add a `Do not challenge` line |
 | Class needs one repo's framework, module, or domain | Reviewer judges it -> report as `rule-forge` `coding-standard` candidate. Author needs it while writing -> report as `AGENTS.md` candidate. No write |
-| Implementation-only mistake a verify lane already names | Report as `nabu-build` + `nabu-tweak` candidate. Holds in any repo -> `implementer-rules.md` candidate. One repo -> `AGENTS.md` candidate. No write |
+| Implementation-only mistake a verify lane already names | Report as `nabu-build` + `nabu-tweak` candidate. Holds in any repo -> `implementer-rules.md` candidate, or for a UI rule an `editing-ui` skill candidate (outside this repo). One repo -> `AGENTS.md` candidate. No write |
 
 One class can hit several rows. Write each.
 
