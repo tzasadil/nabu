@@ -81,7 +81,7 @@ Changed and added code only.
 - One point, one comment, at one site. Two comments that say the same thing (a `GOTCHA:` and a `REVISIT:`, a callee and its caller) -> merge into one, keep the tag that fits best, and repoint the markers of both.
 - A gotcha comment, tagged or not, meets the tag bar in MARKERS. Fails it -> delete the comment.
 - Prefer editing or deleting a comment over adding one.
-- Cut a comment to its point: no restated context, no second wording of the same reason.
+- Cut a comment to its point, at most 3 lines: no restated context, no second wording of the same reason.
 - Fix substance, not grammar.
 
 ### OUT_OF_SCOPE_HYGIENE
@@ -100,7 +100,7 @@ Spec mode only. You own marker sync => the parent fills only gaps its own fixes 
 - A tagged comment that already covers the entry -> link it, whatever its tag: a Decision may link a `REVISIT:`. Several entries may link one comment. Never add a second comment on the same point to match the entry's section.
 - User Decision or product decision with no single governing site -> `[[none: product decision]]`. Never a comment only to satisfy the gate.
 - Never tag a file that is immutable once applied (applied migrations, generated code). Tag the code that relies on it.
-- A tag states a present-tense constraint or trap that a reader of the code alone needs: deleting it would let a competent editor break something or re-add a rejected option. No history (`stays`, `no longer`, `old`, `retired`), no process reasons (size limits, which slice), no caller list in a callee, one site per decision. Deploy-time notes (release order) go to the PR description. Fails the bar -> `[[none: <why>]]`, no tag.
+- A tag states a present-tense constraint or trap that a reader of the code alone needs: deleting it would let a competent editor break something or re-add a rejected option. No history (`stays`, `no longer`, `old`, `retired`), no process reasons (size limits, which slice), no caller list in a callee, one site per decision. Deploy-time notes (release order) go to the PR description. Fails the bar -> `[[none: <why>]]`, no tag. At most 3 lines: longer reasoning goes to the change description or the PR. A type, schema, or test that enforces the point beats a comment -> `[[none: enforced by <symbol>]]`, no tag.
 - Run `nabu check <target>` until clean, `<target>` = the one given to `nabu instructions build`.
 
 ### NAME_CLARITY
