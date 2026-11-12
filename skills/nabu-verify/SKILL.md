@@ -135,11 +135,13 @@ Spec mode. Runs last. The blueprint changes only where a decision or contract ch
 
 ## Output format
 
-Order the categories: `REJECT`, `FIX`, `DEFERRED`, then `ASK`. For every item:
+Applied fixes are not reported: the diff holds them, and nobody acts on the list. Give their count only (`Fixed: <n>`).
+
+Order the categories: `REJECT`, `DEFERRED`, then `ASK`. For every item:
 
 ```text
 - <severity>: short summary of the problem
-- <REJECT | FIX | DEFERRED | ASK>: why rejected, what changed, why deferred, what decision is needed
+- <REJECT | DEFERRED | ASK>: why rejected, why deferred, what decision is needed
 ---
 ```
 
