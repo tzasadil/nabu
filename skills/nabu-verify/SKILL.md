@@ -107,6 +107,7 @@ Context:
 ## Phase 3: Implement fixes
 
 - Multiple non-trivial fixes -> use `/with-implementer`, mode:=`findings`, review:=`full`, target: each `FIX` item with the owner lane's wording, cited file and symbol, and the required fix. Dispositions and blueprint edits stay yours.
+  - Spawn a fresh implementer. Never continue the one that built the change => its context is bloated with the build phase and near its limit.
 - Few small fixes -> fix inline. Spawn overhead would exceed the savings.
 
 ## Phase 4: Sync artifacts
@@ -123,7 +124,7 @@ Spec mode. Runs last. The blueprint changes only where a decision or contract ch
     jj squash -u --keep-emptied --from @ --to <stack-rev> nabu/tablets/<tablet>/stack.md
     jj diff -r <stack-rev> --summary
     ```
-- Carry every entry into code. The blueprint is retired after implementation, so the code comment is the long-term home. The implementer and the coverage lane wrote most tags and markers: fill only the gaps your fixes opened.
+- Carry an entry into code only when it meets the tag bar in `reviewers/coverage.md` MARKERS. Else `[[none: <why>]]`. The blueprint is retired after implementation, so the code comment is the long-term home of an entry that meets the bar. The implementer and the coverage lane wrote most tags and markers: fill only the gaps your fixes opened.
   - A tagged comment that already covers the entry -> link it, whatever its tag: a Decision may link a `REVISIT:`. Several entries may link one comment. Never add a second comment on the same point to match the entry's section.
   - Decision -> a `DECISION:` comment at the code it governs. Gotcha -> a `GOTCHA:` comment at the trap. Deferred `## Out of scope` item -> a `REVISIT:` at the nearest seam with why it was deferred, the upgrade path, and the revisit trigger. Open product question -> an `ASK:` comment the same way. The line itself stays one line.
   - Append the marker to the entry: `[[<path>::<symbol>]]`, repo-relative path plus a symbol or text on or just below the tagged comment. Several sites -> several links. No place in code -> `[[none: <why>]]`: a process decision, a feature not built (put its revisit trigger on the line), or a plain boundary (`[[none: boundary]]`, no trigger). Never a comment only to satisfy the gate: a User Decision or product decision with no single governing site gets `[[none: product decision]]`.
