@@ -327,3 +327,29 @@ fn a_refused_revision_pushes_no_new_target_bookmark() {
     assert_eq!(stack.gh_log(), "");
     assert_eq!(stack.remote_bookmarks(), "");
 }
+
+/// A rerun after edits must push again when pushed slices count as immutable
+/// (`remote_bookmarks()` in `immutable_heads()`, a common jj setup). The author rewrite skips them.
+#[test]
+fn a_rerun_pushes_when_pushed_slices_are_immutable() {
+    let Some(stack) = Stack::new() else { return };
+    let first = stack.ship(&[]);
+    assert!(
+        first.status.success(),
+        "{}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    let config = stack.root().join("jj.toml");
+    let mut text = fs::read_to_string(&config).unwrap();
+    text.push_str(
+        "[revset-aliases]\n\"immutable_heads()\" = \"builtin_immutable_heads() | remote_bookmarks()\"\n",
+    );
+    fs::write(&config, text).unwrap();
+
+    let rerun = stack.ship(&[]);
+    assert!(
+        rerun.status.success(),
+        "{}",
+        String::from_utf8_lossy(&rerun.stderr)
+    );
+}

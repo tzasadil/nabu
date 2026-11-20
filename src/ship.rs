@@ -166,14 +166,18 @@ pub fn run(layers: &Layers, config: &Config, args: Args) -> Result<Outcome> {
     }
     let target = target.name();
     for pr in &stack {
-        // The configured author, not whoever first created the revision.
-        jj(&[
-            "metaedit",
-            "--update-author",
-            "--force-rewrite",
-            "-r",
-            &pr.rev,
-        ])?;
+        // The configured author, not whoever first created the revision. An immutable revision is
+        // shared history (a teammate's base branch, or a slice pushed before when `immutable_heads()`
+        // holds `remote_bookmarks()`) => it keeps its author, and jj would refuse the rewrite anyway.
+        if !is_immutable(&pr.rev)? {
+            jj(&[
+                "metaedit",
+                "--update-author",
+                "--force-rewrite",
+                "-r",
+                &pr.rev,
+            ])?;
+        }
         push_bookmark(&pr.bookmark, &pr.rev)?;
     }
     let urls = open_prs(target, &stack, Some(body_heading.as_deref()))?;
@@ -374,6 +378,18 @@ fn resolve_target(raw: &str) -> Result<Target> {
         name: head_bookmark(raw)?,
         rev: raw.to_string(),
     })
+}
+
+fn is_immutable(rev: &str) -> Result<bool> {
+    let out = jj(&[
+        "log",
+        "-r",
+        rev,
+        "--no-graph",
+        "-T",
+        r#"if(immutable, "immutable")"#,
+    ])?;
+    Ok(out.trim() == "immutable")
 }
 
 fn push_bookmark(name: &str, rev: &str) -> Result<()> {
