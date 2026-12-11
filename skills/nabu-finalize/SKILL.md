@@ -47,7 +47,7 @@ Gets a verified range ready for PRs: autofixes, scans the diff for what review m
    - Routing keeps the top tree => the gate stays green.
 7. **Archive and clear handoffs.**
    - No blockers, the range reaches the tablet's last slice, and `nabu status <tablet>` says `ready to archive` -> jj: `jj new <top> -m "archive <tablet>"`. Run `/nabu-archive <tablet>` there, then continue here. The `archive <tablet>` revision is the new top => the move ships as the top PR and the slices stay untouched. `/nabu-retire` only when the user asks to delete instead of keep. Archive or retire changed code comments -> rerun format and lint.
-   - Each `HANDOFF-*.md` at the repo root whose open work the range fully implements -> delete it. Lands in the `archive <tablet>` revision, else `jj squash -u --from @ --into <top> <path>`. Partly implemented -> keep it, list the open items under Warnings.
+   - Each `HANDOFF-*.md` in `nabu/` or at the repo root whose open work the range fully implements -> delete it. Lands in the `archive <tablet>` revision, else `jj squash -u --from @ --into <top> <path>`. Partly implemented -> keep it, list the open items under Warnings.
 8. **Report.**
 
    ```

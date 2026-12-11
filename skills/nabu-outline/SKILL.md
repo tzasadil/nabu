@@ -22,7 +22,7 @@ Caller pre-approved the slicing (a brief that says so) -> steps 3 and 6 present 
 4. **Design the stack.** Sequential vertical slices, each easy to review without asking whether to split. Ground each slice in the reuse audit. Design within [learned-rules.md](../nabu-inscribe/learned-rules.md). Then write it:
    - IFF `.jj/` exists: pick the stack revision before the first write. `@` empty -> `jj describe -m "<tablet>: stack"`, else `jj new -m "<tablet>: stack"`.
    - `nabu new <tablet> --stack`.
-   - Request targets everything in a root `HANDOFF-<topic>.md` -> `mv` it to `nabu/tablets/<tablet>/handoff.md`.
+   - Request targets everything in a `HANDOFF-<topic>.md` in `nabu/` or at the repo root -> `mv` it to `nabu/tablets/<tablet>/handoff.md`.
    - Write `stack.md` from `nabu instructions stack <tablet>`.
 5. **Run opponent critique.**
    - Resolve this skill's directory to `{skillRoot}`.
